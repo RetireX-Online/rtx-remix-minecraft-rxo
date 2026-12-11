@@ -1,11 +1,14 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for the RetireX Online (RXO) 26.3 build.
  */
 package com.nvidia.rtxremix.fabric;
 
 import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
 import com.nvidia.rtxremix.minecraft.MinecraftPlatform;
+import com.nvidia.rtxremix.minecraft.RendererPresencePayload;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlock;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenData;
@@ -74,6 +77,10 @@ public final class FabricContent {
 
         PayloadTypeRegistry.serverboundPlay().register(
                 CopperBeaconUpdatePayload.ID, CopperBeaconUpdatePayload.PACKET_CODEC);
+        // RXO build: the type of the receiver RtxRemixMod registers so the client announces
+        // rtx-remix-renderer:presence in minecraft:register (see RendererPresencePayload).
+        PayloadTypeRegistry.clientboundPlay().register(
+                RendererPresencePayload.ID, RendererPresencePayload.PACKET_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(
                 CopperBeaconUpdatePayload.ID,
                 (payload, context) -> context.server().execute(() ->

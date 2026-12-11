@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for the RetireX Online (RXO) 26.3 build.
  */
 package com.nvidia.rtxremix.minecraft.entity;
 
@@ -2469,16 +2471,32 @@ public class RemixEntitySubmitter {
             int h = atlas.height;
             byte[] pixels = atlas.albedoRgba;
             int pixelCount = w * h;
-            byte[] normalData = new byte[pixelCount * 4];
-            byte[] heightData = new byte[pixelCount];
-            byte[] roughData = new byte[pixelCount];
-            byte[] metalData = new byte[pixelCount];
-            byte[] emissiveData = new byte[pixelCount * 4];
-            byte[] sssData = new byte[pixelCount * 4];
-            byte[] sssAlbedoData = LabPBRConverter.createSingleScatteringAlbedoFallback(pixels);
-            Arrays.fill(heightData, (byte) 255);
-            Arrays.fill(roughData, (byte) 180);
-            fillFlatNormals(normalData);
+            // Allocate only the layers some sprite writes. Every layer spans the whole
+            // atlas, 19 bytes a texel beside albedo when all are present, and a large
+            // server-pack item atlas (8192x8192 and up) would otherwise ask for gigabytes
+            // on every reload even with no LabPBR sidecar in the pack.
+            boolean wantNormal = false;
+            boolean wantSpecular = false;
+            boolean wantEmissive = false;
+            boolean wantSss = false;
+            for (EntityTextureSource.SpriteSnapshot sprite : atlas.sprites) {
+                if (sprite.normal != null) wantNormal = true;
+                if (sprite.specular != null) {
+                    wantSpecular = true;
+                    if (LabPBRConverter.hasEmissiveData(sprite.specular)) wantEmissive = true;
+                    if (LabPBRConverter.hasSSSData(sprite.specular)) wantSss = true;
+                }
+            }
+            byte[] normalData = wantNormal ? new byte[pixelCount * 4] : null;
+            byte[] heightData = wantNormal ? new byte[pixelCount] : null;
+            byte[] roughData = wantSpecular ? new byte[pixelCount] : null;
+            byte[] metalData = wantSpecular ? new byte[pixelCount] : null;
+            byte[] emissiveData = wantEmissive ? new byte[pixelCount * 4] : null;
+            byte[] sssData = wantSss ? new byte[pixelCount * 4] : null;
+            byte[] sssAlbedoData = wantSss ? LabPBRConverter.createSingleScatteringAlbedoFallback(pixels) : null;
+            if (heightData != null) Arrays.fill(heightData, (byte) 255);
+            if (roughData != null) Arrays.fill(roughData, (byte) 180);
+            if (normalData != null) fillFlatNormals(normalData);
 
             boolean hasNormal = false;
             boolean hasSpecular = false;
@@ -2494,7 +2512,9 @@ public class RemixEntitySubmitter {
                         LabPBRConverter.blitNormal(normalData, w, image, x, y, spriteW, spriteH);
                         LabPBRConverter.blitHeight(heightData, w, image, x, y, spriteW, spriteH);
                         LabPBRConverter.applyAO(pixels, w, image, x, y, spriteW, spriteH);
-                        LabPBRConverter.applyAO(sssAlbedoData, w, image, x, y, spriteW, spriteH);
+                        if (sssAlbedoData != null) {
+                            LabPBRConverter.applyAO(sssAlbedoData, w, image, x, y, spriteW, spriteH);
+                        }
                         hasNormal = true;
                     }
                     if (sprite.specular != null) {
@@ -2512,7 +2532,7 @@ public class RemixEntitySubmitter {
                             hasSss = true;
                         }
                     }
-                    if (sprite.subsurfaceAlbedo != null) {
+                    if (sprite.subsurfaceAlbedo != null && sssAlbedoData != null) {
                         LabPBRConverter.blitSingleScatteringAlbedo(
                                 sssAlbedoData, w, sprite.subsurfaceAlbedo,
                                 x, y, spriteW, spriteH);
@@ -2522,13 +2542,13 @@ public class RemixEntitySubmitter {
             // The layers were written sprite by sprite; their borders follow the edits.
             for (EntityTextureSource.SpriteSnapshot sprite : atlas.sprites) {
                 fillPadding(pixels, w, h, 4, sprite);
-                fillPadding(normalData, w, h, 4, sprite);
-                fillPadding(heightData, w, h, 1, sprite);
-                fillPadding(roughData, w, h, 1, sprite);
-                fillPadding(metalData, w, h, 1, sprite);
-                fillPadding(emissiveData, w, h, 4, sprite);
-                fillPadding(sssData, w, h, 4, sprite);
-                fillPadding(sssAlbedoData, w, h, 4, sprite);
+                if (normalData != null) fillPadding(normalData, w, h, 4, sprite);
+                if (heightData != null) fillPadding(heightData, w, h, 1, sprite);
+                if (roughData != null) fillPadding(roughData, w, h, 1, sprite);
+                if (metalData != null) fillPadding(metalData, w, h, 1, sprite);
+                if (emissiveData != null) fillPadding(emissiveData, w, h, 4, sprite);
+                if (sssData != null) fillPadding(sssData, w, h, 4, sprite);
+                if (sssAlbedoData != null) fillPadding(sssAlbedoData, w, h, 4, sprite);
             }
 
             EntityTextureSet textures = new EntityTextureSet();
@@ -2568,6 +2588,13 @@ public class RemixEntitySubmitter {
             return textures;
         } catch (Exception e) {
             LOGGER.error("Failed to create atlas textures for {}: {}", textureId, e.getMessage(), e);
+            failedTextures.add(textureId);
+            return null;
+        } catch (OutOfMemoryError e) {
+            // A whole-atlas layer that does not fit the heap fails only this atlas's
+            // materials instead of the client; the arrays above are unreachable again.
+            LOGGER.error("Not enough heap for atlas textures of {} ({}x{}); raise -Xmx", textureId,
+                    atlas.width, atlas.height);
             failedTextures.add(textureId);
             return null;
         } finally {

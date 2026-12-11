@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for the RetireX Online (RXO) 26.3 build.
  */
 package com.nvidia.rtxremix.minecraft.entity;
 
@@ -131,7 +133,16 @@ public abstract class RemixSubmitCollector implements SubmitNodeCollector {
     public void submitText(PoseStack poseStack, float x, float y, FormattedCharSequence string, boolean dropShadow,
                            Font.DisplayMode displayMode, int lightCoords, int color, int backgroundColor,
                            int outlineColor) {
-        captureText(poseStack.last().pose(), x, y, string, dropShadow, displayMode, lightCoords, color,
+        // Name tags arrive through submitNameTag, which already keeps only their
+        // depth-tested copy. What reaches here as SEE_THROUGH is a text display with the
+        // see-through flag, and vanilla draws it in that mode alone: capturableTexture
+        // drops layers without a depth test, so the text would vanish from the traced
+        // scene entirely. Capture it as depth-tested text instead, the placement it has
+        // wherever it is not occluded.
+        Font.DisplayMode captured = displayMode == Font.DisplayMode.SEE_THROUGH
+                ? Font.DisplayMode.POLYGON_OFFSET
+                : displayMode;
+        captureText(poseStack.last().pose(), x, y, string, dropShadow, captured, lightCoords, color,
                 backgroundColor, outlineColor);
     }
 

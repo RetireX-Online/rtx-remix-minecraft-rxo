@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for the RetireX Online (RXO) 26.3 build.
  */
 package com.nvidia.rtxremix.fabric;
 
@@ -8,6 +10,7 @@ import com.nvidia.rtxremix.minecraft.MinecraftClientRuntime;
 import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
 import com.nvidia.rtxremix.minecraft.MinecraftParticleHooks;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
+import com.nvidia.rtxremix.minecraft.RendererPresencePayload;
 import com.nvidia.rtxremix.minecraft.RtxClientCommands;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconBlockEntity;
 import com.nvidia.rtxremix.minecraft.block.CopperBeaconScreenHandler;
@@ -62,6 +65,9 @@ public final class RtxRemixMod implements ClientModInitializer {
                 ClientPlayNetworking.send(payload);
             }
         });
+        // RXO build: a receiver that never fires, registered only so the join-time
+        // minecraft:register lists rtx-remix-renderer:presence (see RendererPresencePayload).
+        ClientPlayNetworking.registerGlobalReceiver(RendererPresencePayload.ID, (payload, context) -> { });
 
         registerRenderers();
         registerCommands();

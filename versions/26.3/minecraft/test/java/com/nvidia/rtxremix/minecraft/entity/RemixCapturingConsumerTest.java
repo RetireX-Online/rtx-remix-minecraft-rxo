@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for the RetireX Online (RXO) 26.3 build.
  */
 package com.nvidia.rtxremix.minecraft.entity;
 
@@ -671,6 +673,34 @@ class RemixCapturingConsumerTest {
         consumer.putBakedQuad(new PoseStack().last(), bakedQuad(), red);
 
         assertEquals(0xFFFF0000, consumer.getColors()[0]);
+    }
+
+    @Test
+    void aRotatedItemQuadIsLitByItsOwnPlaneNotItsNearestAxis() {
+        // A north face turned 30 degrees about Y, as an element rotation bakes it.
+        // FaceBakery still files it under NORTH, the nearest axis; the normal must be
+        // the plane's own (-sin 30, 0, -cos 30), not (0, 0, -1).
+        EntityRenderContext.get().begin(true);
+        RemixCapturingConsumer consumer = new RemixCapturingConsumer(null, true);
+        double a = Math.toRadians(30.0);
+        float s = (float) Math.sin(a), c = (float) Math.cos(a);
+        // Unrotated north face corners (x, y) at z = 0, wound as vanilla's north face:
+        // (1,1) (1,0) (0,0) (0,1); rotation about Y maps (x, z) to (x c + z s, -x s + z c).
+        float[][] xy = {{1, 1}, {1, 0}, {0, 0}, {0, 1}};
+        Vector3f[] positions = new Vector3f[4];
+        for (int v = 0; v < 4; v++) {
+            float x = xy[v][0];
+            positions[v] = new Vector3f(x * c, xy[v][1], -x * s);
+        }
+        consumer.putBakedQuad(new PoseStack().last(), quad(positions, new long[4], Direction.NORTH, null),
+                new QuadInstance());
+        consumer.finishOpenVertex();
+
+        for (int i = 0; i < 4; i++) {
+            assertEquals(-s, consumer.getNx()[i], 1.0e-4f, "nx of vertex " + i);
+            assertEquals(0.0f, consumer.getNy()[i], 1.0e-4f, "ny of vertex " + i);
+            assertEquals(-c, consumer.getNz()[i], 1.0e-4f, "nz of vertex " + i);
+        }
     }
 
     // ---- Block item layer ----

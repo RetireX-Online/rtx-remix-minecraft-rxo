@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for the RetireX Online (RXO) 26.3 build.
  */
 package com.nvidia.rtxremix.minecraft.entity;
 
@@ -452,6 +454,14 @@ public class RemixEntityPass {
             }
             double distSq = entity.distanceToSqr(cameraPos);
             boolean ownsLight = lightOwners.test(entity.getId());
+            // Vanilla's distance gate, which the frustum-culled traversal applied to every
+            // in-place capture: a display entity's view range (0 hides it outright), the
+            // entity view scale. Without it a part a server hid by view range would cast
+            // shadows and show in reflections, and take a slot of the candidate budget
+            // from a visible entity behind the camera.
+            if (!ownsLight && !entity.shouldRender(cameraPos.x, cameraPos.y, cameraPos.z)) {
+                continue;
+            }
             sweepPlanner.offer(entity, distSq, maxDistSq, ownsLight);
         }
         int drawsBefore = frameDraws;

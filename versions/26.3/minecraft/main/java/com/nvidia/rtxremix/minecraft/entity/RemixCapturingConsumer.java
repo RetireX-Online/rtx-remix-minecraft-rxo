@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for the RetireX Online (RXO) 26.3 build.
  */
 package com.nvidia.rtxremix.minecraft.entity;
 
@@ -763,11 +765,40 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             boundsMax = HardcodedVertex.packHalf2x16(sprite.getU1(), sprite.getV1());
         }
 
-        // Per-face normal: vanilla shades a quad by its face direction.
+        // Per-face normal from the quad's own geometry. Since 26.x a BakedQuad keeps no
+        // normal, only direction(), the nearest axis FaceBakery picked; a rotated element
+        // (any angle since 1.21.11, any axis) would be lit as if it faced that axis. The
+        // diagonals' cross product is the real plane normal and stays defined when two
+        // corners coincide; direction() orients it and covers a fully degenerate quad.
         Vector3fc faceNormal = quad.direction().getUnitVec3f();
         float fnx = faceNormal.x();
         float fny = faceNormal.y();
         float fnz = faceNormal.z();
+        {
+            float ax = Float.intBitsToFloat(vd[16]) - Float.intBitsToFloat(vd[0]);
+            float ay = Float.intBitsToFloat(vd[17]) - Float.intBitsToFloat(vd[1]);
+            float az = Float.intBitsToFloat(vd[18]) - Float.intBitsToFloat(vd[2]);
+            float bx = Float.intBitsToFloat(vd[24]) - Float.intBitsToFloat(vd[8]);
+            float by = Float.intBitsToFloat(vd[25]) - Float.intBitsToFloat(vd[9]);
+            float bz = Float.intBitsToFloat(vd[26]) - Float.intBitsToFloat(vd[10]);
+            float cx = ay * bz - az * by;
+            float cy = az * bx - ax * bz;
+            float cz = ax * by - ay * bx;
+            float len = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
+            if (len > 1.0e-6f) {
+                cx /= len;
+                cy /= len;
+                cz /= len;
+                if (cx * fnx + cy * fny + cz * fnz < 0f) {
+                    cx = -cx;
+                    cy = -cy;
+                    cz = -cz;
+                }
+                fnx = cx;
+                fny = cy;
+                fnz = cz;
+            }
+        }
 
         // Flush any open streamed vertex first, so vertexCount is exactly
         // where this quad's four vertices will land.
