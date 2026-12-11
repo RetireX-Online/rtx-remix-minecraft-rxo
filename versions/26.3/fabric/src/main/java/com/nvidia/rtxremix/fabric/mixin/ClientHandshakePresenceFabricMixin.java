@@ -1,8 +1,8 @@
 /*
- * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-FileCopyrightText: Copyright (c) 2026 RetireX Online (RXO)
  * SPDX-License-Identifier: Apache-2.0
  *
- * Modified for the RetireX Online (RXO) 26.3 build: added file.
+ * Added for the RetireX Online (RXO) 26.3 build of RTX Remix for Minecraft (not part of NVIDIA's release).
  */
 package com.nvidia.rtxremix.fabric.mixin;
 

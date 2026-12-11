@@ -1,0 +1,42 @@
+RetireX Online (RXO) build of RTX Remix for Minecraft, Minecraft Java 26.3 (Fabric)
+==================================================================================
+
+This is an UNOFFICIAL build. It is not made, endorsed or supported by NVIDIA.
+Please do not report its problems to NVIDIA.
+
+Base: NVIDIAGameWorks/rtx-remix-minecraft, community pull request #79
+(Minecraft 26.3 port), head commit 62d4757. The mod code is Apache-2.0; the
+NVIDIA NOTICE, LICENSE and third-party notices are kept unchanged. The RTX
+Remix runtime the project packages is NVIDIA's and is not modified here; it
+is governed by its own NVIDIA terms (see THIRD_PARTY_NOTICES.md).
+
+Files changed by RXO (Apache-2.0 section 4(b)):
+
+Modified (each source file carries a "Modified for the RetireX Online (RXO)
+26.3 build" notice; JSON cannot hold one, so it is listed here):
+  renderer-core/src/com/nvidia/rtxremix/minecraft/entity/RemixEntitySubmitter.java
+      entity atlases allocate only the LabPBR layers some sprite writes;
+      an OutOfMemoryError fails only that atlas
+  versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/entity/RemixCapturingConsumer.java
+      rotated item quads are lit by their own plane, not the nearest axis
+  versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/entity/RemixSubmitCollector.java
+      see-through text is captured as depth-tested text instead of dropped
+  versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/entity/RemixEntityPass.java
+      the off-screen entity sweep applies vanilla's view-range gate
+  versions/26.3/fabric/src/main/java/com/nvidia/rtxremix/fabric/FabricContent.java
+  versions/26.3/fabric/src/main/java/com/nvidia/rtxremix/fabric/RtxRemixMod.java
+  versions/26.3/fabric/src/main/resources/rtx-remix-renderer.fabric.mixins.json
+      register and send the presence payload below
+  versions/26.3/minecraft/test/java/com/nvidia/rtxremix/minecraft/entity/RemixCapturingConsumerTest.java
+  versions/26.3/fabric/src/test/java/com/nvidia/rtxremix/fabric/FabricLoaderResourcesTest.java
+      tests for the above
+
+Added (Copyright RetireX Online (RXO), Apache-2.0):
+  versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/RendererPresencePayload.java
+  versions/26.3/fabric/src/main/java/com/nvidia/rtxremix/fabric/mixin/ClientHandshakePresenceFabricMixin.java
+      once per connection, in the configuration phase, the client sends the
+      custom payload rtx-remix-renderer:presence carrying one VarInt (a
+      protocol version, nothing else), so a server can tell it renders with
+      Remix; servers that do not know the channel ignore it
+  versions/26.3/fabric/src/main/resources/RXO-MODIFICATIONS.txt
+      this file
