@@ -1,6 +1,8 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for the RetireX Online (RXO) 26.3 build.
  */
 package com.nvidia.rtxremix.fabric;
 
@@ -105,7 +107,7 @@ class FabricLoaderResourcesTest {
                 .getAsJsonObject();
 
         assertEquals(
-                Set.of("WindowFabricMixin"),
+                Set.of("ClientHandshakePresenceFabricMixin", "WindowFabricMixin"),
                 strings(config.getAsJsonArray("client")));
         assertEquals(
                 Set.of("CopperBeaconBlockEntityFabricMixin"),

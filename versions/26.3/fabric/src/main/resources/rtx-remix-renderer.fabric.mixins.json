@@ -7,6 +7,7 @@
     "CopperBeaconBlockEntityFabricMixin"
   ],
   "client": [
+    "ClientHandshakePresenceFabricMixin",
     "WindowFabricMixin"
   ],
   "injectors": {

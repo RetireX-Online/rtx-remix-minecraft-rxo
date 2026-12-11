@@ -6,30 +6,40 @@
  */
 package com.nvidia.rtxremix.minecraft;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 /**
- * An empty clientbound payload the client registers a receiver for and never expects.
+ * Tells a server that this client renders with Remix: {@code rtx-remix-renderer:presence},
+ * carrying one VarInt, the {@link #VERSION} of what the client handles.
  *
- * <p>Registering the receiver is the point: Fabric announces every play channel the
- * client can receive in {@code minecraft:register} when it joins, so a server sees
- * {@code rtx-remix-renderer:presence} there and knows the client renders with Remix. A
- * path tracer runs no resource-pack shaders and multiplies vertex colours into albedo,
- * so a server that encodes data in shader inputs or tints can send such a client plain
- * geometry instead. Nothing is ever sent on the channel.
+ * <p>A path tracer runs no resource-pack shaders and multiplies vertex colours into
+ * albedo, so a server that encodes data in shader inputs or tints can send such a client
+ * plain geometry instead, and an extra pack of LabPBR sidecars. The server needs to know
+ * before it offers its packs, which happens before the play phase, so the client sends the
+ * payload once, in the configuration phase, right after its brand (the configuration phase
+ * of a server built on a protocol library is often over before the server could ask).
+ * Servers that do not know the channel drop it, as they drop any unknown payload.
+ *
+ * <p>The client also registers a play-phase receiver for the same channel, so it is listed
+ * in the {@code minecraft:register} Fabric sends at join; nothing is sent to it.
  */
-public record RendererPresencePayload() implements CustomPacketPayload {
+public record RendererPresencePayload(int version) implements CustomPacketPayload {
 
-    public static final RendererPresencePayload INSTANCE = new RendererPresencePayload();
+    /** 1: plain geometry is drawn path traced; {@code _s} sidecars give emission. */
+    public static final int VERSION = 1;
+
+    public static final RendererPresencePayload INSTANCE = new RendererPresencePayload(VERSION);
 
     public static final Type<RendererPresencePayload> ID = new Type<>(
             Identifier.fromNamespaceAndPath(MinecraftPlatform.RESOURCE_NAMESPACE, "presence"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, RendererPresencePayload> PACKET_CODEC =
-            StreamCodec.unit(INSTANCE);
+    /** One VarInt; a plain ByteBuf codec, so both the configuration and the play codecs take it. */
+    public static final StreamCodec<ByteBuf, RendererPresencePayload> PACKET_CODEC =
+            ByteBufCodecs.VAR_INT.map(RendererPresencePayload::new, RendererPresencePayload::version);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
