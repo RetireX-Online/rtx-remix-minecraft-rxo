@@ -3,11 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Modified for the RetireX Online (RXO) 26.3 build: an RXO thin jar (no NVIDIA binaries)
- * installs the runtime from NVIDIA's official release file through ThinRuntimeInstaller.
+ * installs the runtime from NVIDIA's official release file through ThinRuntimeInstaller, and NVIDIA's crash
+ * reporting and usage tracking start OFF (RemixDiagnosticsDefaults) unless the player turns them on.
  */
 package com.nvidia.rtxremix.minecraft;
 
 import com.nvidia.rtxremix.core.DirectoryRuntimePayload;
+import com.nvidia.rtxremix.core.RemixDiagnosticsDefaults;
 import com.nvidia.rtxremix.core.ShippedPayloadHistory;
 import com.nvidia.rtxremix.core.ThinRuntimeInstaller;
 import java.nio.file.Path;
@@ -41,11 +43,26 @@ public final class NativeExtractor {
 
     private NativeExtractor() {}
 
+    /** RXO: before the runtime first reads its settings, write NVIDIA's two data-collection permissions as off. */
+    private static void seedDiagnosticsDefaults() {
+        try {
+            String localAppData = System.getenv("LOCALAPPDATA");
+            RemixDiagnosticsDefaults.Result r = RemixDiagnosticsDefaults.apply(
+                    localAppData == null || localAppData.isEmpty() ? null : Path.of(localAppData),
+                    RemixDiagnosticsDefaults.currentGameRoot());
+            LOGGER.info("RXO: NVIDIA crash reporting / usage tracking defaults: {} ({}){}", r.outcome(), r.detail(),
+                    r.file() == null ? "" : " in " + r.file());
+        } catch (RuntimeException e) {
+            LOGGER.warn("RXO: could not set NVIDIA diagnostics defaults", e);
+        }
+    }
+
     /**
      * @return false when extraction failed this launch, so bootstrap can
      *         distinguish that failure from a runtime that was simply absent
      */
     public static boolean extractIfNeeded() {
+        seedDiagnosticsDefaults();
         try {
             MinecraftPlatform.Services platform = MinecraftPlatform.services();
             Path nativeRoot = platform.modRoot().resolve(JAR_NATIVE_ROOT);

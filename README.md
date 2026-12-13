@@ -14,8 +14,15 @@
 >   and on the first launch the mod copies the listed runtime files out of it, unmodified, on the
 >   player's own PC. See [`packaging/rxo-thin.gradle`](packaging/rxo-thin.gradle) and
 >   `ThinRuntimeInstaller`.
+> - Download the built jar from this repository's
+>   [Releases](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases) (with `SHA256SUMS.txt`).
 > - Player install guide: [`docs/rxo/INSTALL.ko.md`](docs/rxo/INSTALL.ko.md) (Korean),
 >   [`docs/rxo/INSTALL.en.md`](docs/rxo/INSTALL.en.md) (English).
+> - Reviewer test guide (download, what to test, how to report):
+>   [`docs/rxo/TESTING.ko.md`](docs/rxo/TESTING.ko.md) (Korean),
+>   [`docs/rxo/TESTING.en.md`](docs/rxo/TESTING.en.md) (English).
+> - NVIDIA's crash reporting and usage tracking start **off** in this build; a player can turn them
+>   on in the runtime's Permissions tab.
 > - Build: `gradlew rxoThin -PmcVersion=26.3 -Ploader=fabric -Parch=win64` (JDK 25).
 >
 > NVIDIA's original README follows.

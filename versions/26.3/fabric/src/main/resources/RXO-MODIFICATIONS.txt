@@ -28,7 +28,11 @@ Modified (each source file carries a "Modified for the RetireX Online (RXO)
 26.3 build" notice; JSON cannot hold one, so it is listed here):
   renderer-core/src/com/nvidia/rtxremix/minecraft/entity/RemixEntitySubmitter.java
       entity atlases allocate only the LabPBR layers some sprite writes;
-      an OutOfMemoryError fails only that atlas
+      an OutOfMemoryError fails only that atlas; a roughness or metallic
+      layer that holds one value becomes the material constant, and the
+      emissive layer of an atlas larger than 8192 is uploaded at a reduced
+      size (AtlasLayerBudget), so a server pack's 16384-wide item atlas no
+      longer fills an 8 GB card
   versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/entity/RemixCapturingConsumer.java
       rotated item quads are lit by their own plane, not the nearest axis
   versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/entity/RemixSubmitCollector.java
@@ -38,16 +42,20 @@ Modified (each source file carries a "Modified for the RetireX Online (RXO)
   versions/26.3/fabric/src/main/java/com/nvidia/rtxremix/fabric/FabricContent.java
   versions/26.3/fabric/src/main/java/com/nvidia/rtxremix/fabric/RtxRemixMod.java
   versions/26.3/fabric/src/main/resources/rtx-remix-renderer.fabric.mixins.json
-      register and send the presence payload below
+      register and send the presence payload below; RtxRemixMod also applies
+      RxoOptionGuard when the client starts and on every server join
   renderer-core/src/com/nvidia/rtxremix/core/DirectoryRuntimePayload.java
       a few helpers are package-private so the thin-jar installer reuses them
   versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/NativeExtractor.java
-      a thin jar installs the runtime through ThinRuntimeInstaller
+      a thin jar installs the runtime through ThinRuntimeInstaller; before
+      the runtime loads, RemixDiagnosticsDefaults writes NVIDIA's crash
+      reporting and usage tracking permissions as OFF when the player has not
+      chosen yet (a choice already made is never changed)
   versions/26.3/fabric/src/main/resources/fabric.mod.json
       name, description, contributors and contact say this is the unofficial
       RXO build, so its problems are not reported to NVIDIA
   project-state.json
-      mod version 0.1.1-rxo.1 and display name
+      mod version 0.1.1-rxo.2 and display name
   versions/26.3/fabric/build.gradle
       applies packaging/rxo-thin.gradle
   README.md
@@ -74,7 +82,27 @@ Added (Copyright RetireX Online (RXO), Apache-2.0):
   packaging/rxo-thin/official.properties
       builds the thin jar, lists the runtime files, and fails the build if an
       NVIDIA file is inside the jar
+  renderer-core/src/com/nvidia/rtxremix/core/Xxh3.java
+  renderer-core/src/com/nvidia/rtxremix/core/RemixDiagnosticsDefaults.java
+  renderer-core/test/com/nvidia/rtxremix/core/RemixDiagnosticsDefaultsTest.java
+      NVIDIA's runtime keeps the player's diagnostics permissions in
+      %LOCALAPPDATA%\NVIDIA\RTXRemix\user_settings\<XXH3-64 of the game
+      root>.conf and treats a missing key as "not allowed", but its First Use
+      Guide shows a missing key as checked and saves it so when closed. On the
+      first launch this build writes both permissions as False, so nothing is
+      sent to NVIDIA unless the player turns it on (Permissions tab)
+  renderer-core/src/com/nvidia/rtxremix/core/RxoOptionLimits.java
+  renderer-core/test/com/nvidia/rtxremix/core/RxoOptionLimitsTest.java
+  versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/RxoOptionGuard.java
+      keeps render and simulation distance at most 12 chunks (the RXO server
+      sends 12), entity distance at most 100 %, cloud distance at most 32 and
+      anisotropic texture filtering off (its sprite padding doubled the RXO
+      item atlas and made the block atlas eight times larger); lower values
+      are kept; -Drxo.rtx.optionLimits=false turns it off
+  renderer-core/src/com/nvidia/rtxremix/minecraft/entity/AtlasLayerBudget.java
+  renderer-core/test/com/nvidia/rtxremix/minecraft/entity/AtlasLayerBudgetTest.java
+      the atlas layer savings described under RemixEntitySubmitter
   docs/rxo/
-      the player install guide
+      the player install guide and the reviewer test guide
   versions/26.3/fabric/src/main/resources/RXO-MODIFICATIONS.txt
       this file

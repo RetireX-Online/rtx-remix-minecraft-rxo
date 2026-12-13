@@ -9,6 +9,7 @@ package com.nvidia.rtxremix.fabric;
 import com.nvidia.rtxremix.minecraft.MinecraftClientRuntime;
 import com.nvidia.rtxremix.minecraft.MinecraftNetworking;
 import com.nvidia.rtxremix.minecraft.MinecraftParticleHooks;
+import com.nvidia.rtxremix.minecraft.RxoOptionGuard;
 import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.RendererPresencePayload;
 import com.nvidia.rtxremix.minecraft.RtxClientCommands;
@@ -143,6 +144,9 @@ public final class RtxRemixMod implements ClientModInitializer {
     }
 
     private void registerLifecycleHooks() {
+        // RXO build: keep render/simulation distance, entity distance and cloud distance within the limits.
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> RxoOptionGuard.apply(client, "start"));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> RxoOptionGuard.apply(client, "join"));
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             CLIENT_RUNTIME.onClientStopping();
         });

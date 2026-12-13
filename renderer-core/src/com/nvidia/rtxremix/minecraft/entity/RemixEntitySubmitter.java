@@ -2567,14 +2567,31 @@ public class RemixEntitySubmitter {
                         TextureFormat.R8_UNORM, TexturePurpose.HEIGHTMAP);
             }
             if (hasSpecular) {
-                textures.roughness = uploadAndOwn(textures, name + "_r", roughData, w, h,
-                        TextureFormat.R8_UNORM, TexturePurpose.DATA);
-                textures.metallic = uploadAndOwn(textures, name + "_m", metalData, w, h,
-                        TextureFormat.R8_UNORM, TexturePurpose.DATA);
+                // RXO: a layer that holds one value is the material constant, not w*h bytes of video memory.
+                int roughValue = AtlasLayerBudget.nearUniformValue(roughData, AtlasLayerBudget.UNIFORM_TOLERANCE);
+                if (roughValue >= 0) {
+                    textures.roughnessConstant = roughValue / 255f;
+                } else {
+                    textures.roughness = uploadAndOwn(textures, name + "_r", roughData, w, h,
+                            TextureFormat.R8_UNORM, TexturePurpose.DATA);
+                }
+                int metalValue = AtlasLayerBudget.nearUniformValue(metalData, AtlasLayerBudget.UNIFORM_TOLERANCE);
+                if (metalValue >= 0) {
+                    textures.metallicConstant = metalValue / 255f;
+                } else {
+                    textures.metallic = uploadAndOwn(textures, name + "_m", metalData, w, h,
+                            TextureFormat.R8_UNORM, TexturePurpose.DATA);
+                }
             }
+            int emissiveScale = 1;
             if (hasEmissive) {
-                textures.emissive = uploadAndOwn(textures, name + "_e", emissiveData, w, h,
-                        TextureFormat.RGBA8_UNORM, TexturePurpose.COLOR);
+                // RXO: a huge atlas gets a smaller emissive layer; texture coordinates are normalised.
+                int f = AtlasLayerBudget.downscaleFactor(w, h, AtlasLayerBudget.EMISSIVE_MAX_DIM);
+                emissiveScale = f;
+                byte[] emissiveUpload = f == 1 ? emissiveData
+                        : AtlasLayerBudget.downscaleRgba(emissiveData, w, h, f);
+                textures.emissive = uploadAndOwn(textures, name + "_e", emissiveUpload,
+                        (w + f - 1) / f, (h + f - 1) / f, TextureFormat.RGBA8_UNORM, TexturePurpose.COLOR);
             }
             if (hasSss) {
                 textures.sssThickness = uploadAndOwn(textures, name + "_sss", sssData, w, h,
@@ -2583,8 +2600,11 @@ public class RemixEntitySubmitter {
                         TextureFormat.RGBA8_UNORM, TexturePurpose.DATA);
             }
             textures.hasPBR = hasNormal || hasSpecular || hasSss;
-            LOGGER.info("Created entity atlas textures for {} ({}x{}, {} sprites, LabPBR={})",
-                    textureId, w, h, atlas.sprites.size(), textures.hasPBR);
+            LOGGER.info("Created entity atlas textures for {} ({}x{}, {} sprites, LabPBR={}, roughness={}, metallic={}, emissive={})",
+                    textureId, w, h, atlas.sprites.size(), textures.hasPBR,
+                    textures.roughness != null ? "texture" : "constant " + textures.roughnessConstant,
+                    textures.metallic != null ? "texture" : "constant " + textures.metallicConstant,
+                    textures.emissive == null ? "none" : "1/" + emissiveScale + " size");
             return textures;
         } catch (Exception e) {
             LOGGER.error("Failed to create atlas textures for {}: {}", textureId, e.getMessage(), e);
