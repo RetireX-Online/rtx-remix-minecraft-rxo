@@ -2,15 +2,19 @@
     "schemaVersion": 1,
     "id": "rtx-remix-renderer",
     "version": "${version}",
-    "name": "RTX Remix for Minecraft",
-    "description": "Renders Minecraft through NVIDIA RTX Remix path tracing. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.",
+    "name": "RTX Remix for Minecraft 26.3 (RetireX unofficial build)",
+    "description": "Unofficial RetireX Online (RXO) build for Minecraft 26.3, based on NVIDIA's RTX Remix for Minecraft and the community 26.3 port (NVIDIAGameWorks/rtx-remix-minecraft pull request #79). Not made, endorsed or supported by NVIDIA: report problems to RetireX Online, not to NVIDIA. The RTX Remix runtime is NVIDIA's; this jar contains none of it and copies it from NVIDIA's official release that you download yourself. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.",
     "authors": [
         "NVIDIA"
     ],
+    "contributors": [
+        "AlexMelanFromRingo (Minecraft 26.3 port, pull request #79)",
+        "RetireX Online (RXO build)"
+    ],
     "contact": {
-        "homepage": "https://github.com/NVIDIAGameWorks/rtx-remix-minecraft",
-        "sources": "https://github.com/NVIDIAGameWorks/rtx-remix-minecraft",
-        "issues": "https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/issues"
+        "homepage": "https://cybox.kr",
+        "sources": "https://github.com/RetireX-Online/rtx-remix-minecraft-rxo",
+        "issues": "https://cybox.kr"
     },
     "license": "Apache-2.0",
     "environment": "*",

@@ -1,0 +1,255 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 RetireX Online (RXO)
+// SPDX-License-Identifier: Apache-2.0
+//
+// Added for the RetireX Online (RXO) 26.3 build (not part of NVIDIA's release).
+//
+// The RXO thin jar: the mod plus only what RXO may distribute (the JNI bridge built from this
+// repository, rtx.conf, the rtx-remix/ conf payload, license texts) and a list of the NVIDIA
+// runtime files with their sizes and SHA-256 hashes. No NVIDIA binary goes in. On the player's
+// PC, ThinRuntimeInstaller copies the listed files out of NVIDIA's official release, which the
+// player downloads from NVIDIA, and checks every byte.
+//
+// Tasks (on the Fabric 26.3 module, -Parch=win64):
+//   generateRxoRuntimeSource   writes native/rxo-runtime-source.txt from the pinned runtime
+//   packageRxoThinWin64        assembles build/rxo-thin/rxo-rtx-remix-<version>-mc<mc>-fabric-win64.jar
+//   verifyRxoThinWin64         fails the build if any NVIDIA file got into the thin jar
+//   verifyRxoSourceAgainstOfficial  -PrxoOfficialJar=<path>: every listed file is in NVIDIA's
+//                              official jar with the same size and SHA-256
+//   rxoThin                    the three above (without the official check)
+
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+def rxoState = gradle.ext.targetState
+def rxoArch = 'win64'
+def rxoSdkDir = "remix-sdk-${rxoArch}"
+def rxoBridge = 'remixbridge.dll'
+def rxoRuntimeDir = new File(repoRoot, "remix-runtime/${rxoArch}")
+def rxoTexturesDir = new File(repoRoot, 'remix-runtime/textures')
+def rxoOfficialFile = new File(repoRoot, 'packaging/rxo-thin/official.properties')
+def rxoSourceOut = layout.buildDirectory.file('rxo-thin/source/rxo-runtime-source.txt')
+def rxoPackageSource = tasks.named(loaderState.packageSourceTask)
+
+def rxoSha256 = { InputStream input ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    byte[] chunk = new byte[1 << 16]
+    int read
+    while ((read = input.read(chunk)) != -1) {
+        digest.update(chunk, 0, read)
+    }
+    digest.digest().encodeHex().toString()
+}
+
+// The files of the pinned package that a full jar ships under native/remix-sdk-<arch>/,
+// minus the bridge, which is ours. Same exclusions as runtime-payload.gradle, plus packman's
+// own empty .packman.sha1 marker, which is not part of the runtime.
+def rxoSdkFiles = {
+    def root = rxoRuntimeDir.toPath()
+    def files = []
+    rxoRuntimeDir.eachFileRecurse(groovy.io.FileType.FILES) { File f ->
+        def name = f.name
+        def lower = name.toLowerCase(Locale.ROOT)
+        if (name == 'NvRemixBridge.exe' || name == '.local-sdk-source' || lower.endsWith('.pdb')
+                || lower == rxoBridge || name == '.packman.sha1') {
+            return
+        }
+        files << [rel: root.relativize(f.toPath()).toString().replace('\\', '/'), file: f]
+    }
+    files.sort { it.rel }
+}
+
+def rxoRuntimePackage = {
+    def xml = new groovy.xml.XmlSlurper().parse(new File(repoRoot, 'packman/remix-sdk.packman.xml'))
+    def dependency = xml.dependency.find { it.@name.toString() == "remix-sdk-${rxoArch}" }
+    def version = dependency?.package?.@version?.toString()
+    if (!version) {
+        throw new GradleException("packman/remix-sdk.packman.xml pins no remix-sdk-${rxoArch} runtime")
+    }
+    version
+}
+
+def generateRxoRuntimeSource = tasks.register('generateRxoRuntimeSource') {
+    description = 'Lists the NVIDIA runtime files an RXO thin jar reads from the official release'
+    group = 'build'
+    dependsOn ':fetchRuntimeSdkWin64', ':fetchRuntimeTextures'
+    inputs.file(rxoOfficialFile)
+    inputs.file(new File(repoRoot, 'packman/remix-sdk.packman.xml'))
+    outputs.file(rxoSourceOut)
+    doLast {
+        def official = new Properties()
+        rxoOfficialFile.withInputStream { official.load(it) }
+        def lines = [
+                '# RetireX Online (RXO) thin jar: the NVIDIA runtime files this build reads from',
+                '# NVIDIA\'s official release on the player\'s PC. The files are not in this jar.',
+                'format=1',
+                "runtime=${rxoRuntimePackage()}",
+                "arch=${rxoSdkDir}"
+        ]
+        ['official.file', 'official.size', 'official.sha256', 'official.url', 'official.page'].each { key ->
+            def value = official.getProperty(key)
+            if (!value) {
+                throw new GradleException("${rxoOfficialFile} has no ${key}")
+            }
+            lines << "${key}=${value}"
+        }
+        def sdk = rxoSdkFiles()
+        if (!sdk.any { it.rel == 'd3d9.dll' }) {
+            throw new GradleException("${rxoRuntimeDir} has no d3d9.dll; fetch the runtime first")
+        }
+        sdk.each { entry ->
+            def hash = entry.file.withInputStream { rxoSha256(it) }
+            lines << "sdk\t${hash}\t${entry.file.length()}\t${entry.rel}"
+        }
+        runtimeTextureFiles.each { name ->
+            def texture = new File(rxoTexturesDir, name)
+            if (!texture.isFile()) {
+                throw new GradleException("Runtime texture ${texture} is missing; fetch it first")
+            }
+            def hash = texture.withInputStream { rxoSha256(it) }
+            lines << "texture\t${hash}\t${texture.length()}\t${name}"
+        }
+        def out = rxoSourceOut.get().asFile
+        out.parentFile.mkdirs()
+        out.setText(lines.join('\n') + '\n', 'UTF-8')
+        logger.lifecycle("RXO runtime source: ${sdk.size()} SDK files, ${runtimeTextureFiles.size()} texture(s) -> ${out}")
+    }
+}
+
+def packageRxoThin = tasks.register('packageRxoThinWin64', Zip) {
+    description = 'Assembles the RXO thin jar (no NVIDIA binaries) for win64'
+    group = 'build'
+    dependsOn rxoPackageSource, ':compileNativeWin64', generateRxoRuntimeSource
+    archiveFileName.set("rxo-rtx-remix-${rxoState.mod.version}-mc${rxoState.minecraft.version}-fabric-${rxoArch}.jar")
+    destinationDirectory.set(layout.buildDirectory.dir('rxo-thin'))
+    configureReproducibleRuntimeArchive(delegate)
+    from({ zipTree(rxoPackageSource.get().archiveFile.get().asFile) })
+    from(new File(repoRoot, "build/native/${rxoArch}")) {
+        into "native/${rxoSdkDir}"
+        include rxoBridge
+    }
+    from(new File(repoRoot, 'packaging/rtx.conf')) {
+        into 'native'
+    }
+    from(new File(repoRoot, 'packaging/rtx-remix')) {
+        into 'native/rtx-remix'
+    }
+    from(new File(repoRoot, 'packaging/licenses')) {
+        into 'packaging/licenses'
+    }
+    from(rxoSourceOut) {
+        into 'native'
+    }
+}
+
+def verifyRxoThin = tasks.register('verifyRxoThinWin64') {
+    description = 'Fails if an NVIDIA runtime file is inside the RXO thin jar'
+    group = 'verification'
+    dependsOn packageRxoThin
+    doLast {
+        def jarFile = packageRxoThin.get().archiveFile.get().asFile
+        def sourceLines = rxoSourceOut.get().asFile.readLines('UTF-8')
+        def records = sourceLines.findAll { it.contains('\t') }.collect { it.split('\t') }
+        def nvidiaHashes = records.findAll { (it[2] as long) > 0 }.collect { it[1] } as Set
+        def expectedSdk = rxoSdkFiles().size()
+        def listedSdk = records.count { it[0] == 'sdk' }
+        if (listedSdk != expectedSdk || !records.any { it[0] == 'sdk' && it[3] == 'd3d9.dll' }) {
+            throw new GradleException("rxo-runtime-source.txt lists ${listedSdk} SDK files, expected ${expectedSdk} with d3d9.dll")
+        }
+        if (records.any { it[3].equalsIgnoreCase(rxoBridge) }) {
+            throw new GradleException('rxo-runtime-source.txt must not list the bridge, which ships in the jar')
+        }
+        // Plain Strings: a GString is never equal to the String entry names in a Set.
+        def bridgeEntry = "native/${rxoSdkDir}/${rxoBridge}".toString()
+        def problems = []
+        def zip = new ZipFile(jarFile)
+        try {
+            def names = Collections.list(zip.entries()).collect { it.name } as Set
+            ['fabric.mod.json', 'native/rtx.conf', 'native/rxo-runtime-source.txt', bridgeEntry,
+             'RXO-MODIFICATIONS.txt', 'rtx-remix-shipped-payload.sha256'].each {
+                if (!names.contains(it)) {
+                    problems << "missing ${it}"
+                }
+            }
+            if (!names.any { it.startsWith('NOTICE') }) {
+                problems << 'missing the NVIDIA NOTICE'
+            }
+            Collections.list(zip.entries()).each { entry ->
+                def name = entry.name
+                def lower = name.toLowerCase(Locale.ROOT)
+                if (name.startsWith('native/remix-sdk-') && !entry.isDirectory() && !name.equals(bridgeEntry)) {
+                    problems << "SDK file other than the bridge: ${name}"
+                }
+                if (name.startsWith('native/textures/') && !entry.isDirectory()) {
+                    problems << "runtime texture: ${name}"
+                }
+                if ((lower.endsWith('.dll') || lower.endsWith('.exe') || lower.endsWith('.dds')
+                        || lower.endsWith('.pdb')) && !name.equals(bridgeEntry)) {
+                    problems << "binary that is not ours: ${name}"
+                }
+                if (!entry.isDirectory() && entry.size != 0) {
+                    def hash = zip.getInputStream(entry).withCloseable { rxoSha256(it) }
+                    if (nvidiaHashes.contains(hash)) {
+                        problems << "an NVIDIA runtime file under another name: ${name}"
+                    }
+                }
+            }
+        } finally {
+            zip.close()
+        }
+        if (jarFile.length() > 64L * 1024 * 1024) {
+            problems << "the thin jar is ${jarFile.length()} bytes; a runtime must have slipped in"
+        }
+        if (!problems.isEmpty()) {
+            throw new GradleException("RXO thin jar ${jarFile.name} failed:\n  " + problems.join('\n  '))
+        }
+        logger.lifecycle("RXO thin jar OK: ${jarFile} (${jarFile.length()} bytes, ${listedSdk} runtime files listed, none inside)")
+    }
+}
+
+tasks.register('verifyRxoSourceAgainstOfficial') {
+    description = 'Checks the RXO runtime list against NVIDIA\'s official jar (-PrxoOfficialJar=<path>)'
+    group = 'verification'
+    dependsOn generateRxoRuntimeSource
+    doLast {
+        def path = providers.gradleProperty('rxoOfficialJar').orNull
+        if (!path) {
+            throw new GradleException('Pass -PrxoOfficialJar=<path to NVIDIA\'s official jar>')
+        }
+        def official = new File(path)
+        def sourceLines = rxoSourceOut.get().asFile.readLines('UTF-8')
+        def props = sourceLines.findAll { !it.startsWith('#') && it.contains('=') && !it.contains('\t') }
+                .collectEntries { def i = it.indexOf('='); [(it.substring(0, i)): it.substring(i + 1)] }
+        if (official.length() != (props['official.size'] as long)) {
+            throw new GradleException("${official} is ${official.length()} bytes, official.size is ${props['official.size']}")
+        }
+        def whole = official.withInputStream { rxoSha256(it) }
+        if (whole != props['official.sha256']) {
+            throw new GradleException("${official} sha256 ${whole} differs from official.sha256")
+        }
+        def zip = new ZipFile(official)
+        def checked = 0
+        try {
+            sourceLines.findAll { it.contains('\t') }.collect { it.split('\t') }.each { r ->
+                def name = r[0] == 'sdk' ? "native/${props['arch']}/${r[3]}" : "native/textures/${r[3]}"
+                def entry = zip.getEntry(name)
+                if (entry == null) {
+                    throw new GradleException("The official jar has no ${name}")
+                }
+                def hash = zip.getInputStream(entry).withCloseable { rxoSha256(it) }
+                if (hash != r[1] || entry.size != (r[2] as long)) {
+                    throw new GradleException("${name} differs in the official jar")
+                }
+                checked++
+            }
+        } finally {
+            zip.close()
+        }
+        logger.lifecycle("All ${checked} listed runtime files are in ${official.name}, byte for byte")
+    }
+}
+
+tasks.register('rxoThin') {
+    description = 'Builds and verifies the RXO thin jar'
+    group = 'build'
+    dependsOn verifyRxoThin
+}

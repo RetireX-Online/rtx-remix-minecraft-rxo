@@ -7,8 +7,20 @@ Please do not report its problems to NVIDIA.
 Base: NVIDIAGameWorks/rtx-remix-minecraft, community pull request #79
 (Minecraft 26.3 port), head commit 62d4757. The mod code is Apache-2.0; the
 NVIDIA NOTICE, LICENSE and third-party notices are kept unchanged. The RTX
-Remix runtime the project packages is NVIDIA's and is not modified here; it
-is governed by its own NVIDIA terms (see THIRD_PARTY_NOTICES.md).
+Remix runtime is NVIDIA's and is not modified here; it is governed by its own
+NVIDIA terms (see THIRD_PARTY_NOTICES.md).
+
+How this build is distributed (the "thin jar"):
+  The RXO jar contains NO NVIDIA binary: only the Apache-2.0 mod code, the JNI
+  bridge (remixbridge.dll) built from this repository's Apache-2.0 sources,
+  rtx.conf, the rtx-remix/ conf payload, license texts, and
+  native/rxo-runtime-source.txt, a list of the NVIDIA runtime files with their
+  sizes and SHA-256 hashes. Each player downloads NVIDIA's official release
+  (RTX Remix for Minecraft v0.1.1, rtx-remix-renderer-0.1.1-202611060211-
+  7d2ba9f.jar) from NVIDIA's GitHub. On the first launch the mod copies the
+  listed runtime files out of that file, unmodified, into the player's own game
+  folder on the same PC, and refuses any file whose bytes differ. Nothing is
+  uploaded or re-hosted. The build fails if any NVIDIA file gets into the jar.
 
 Files changed by RXO (Apache-2.0 section 4(b)):
 
@@ -27,6 +39,19 @@ Modified (each source file carries a "Modified for the RetireX Online (RXO)
   versions/26.3/fabric/src/main/java/com/nvidia/rtxremix/fabric/RtxRemixMod.java
   versions/26.3/fabric/src/main/resources/rtx-remix-renderer.fabric.mixins.json
       register and send the presence payload below
+  renderer-core/src/com/nvidia/rtxremix/core/DirectoryRuntimePayload.java
+      a few helpers are package-private so the thin-jar installer reuses them
+  versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/NativeExtractor.java
+      a thin jar installs the runtime through ThinRuntimeInstaller
+  versions/26.3/fabric/src/main/resources/fabric.mod.json
+      name, description, contributors and contact say this is the unofficial
+      RXO build, so its problems are not reported to NVIDIA
+  project-state.json
+      mod version 0.1.1-rxo.1 and display name
+  versions/26.3/fabric/build.gradle
+      applies packaging/rxo-thin.gradle
+  README.md
+      an RXO notice at the top
   versions/26.3/minecraft/test/java/com/nvidia/rtxremix/minecraft/entity/RemixCapturingConsumerTest.java
   versions/26.3/fabric/src/test/java/com/nvidia/rtxremix/fabric/FabricLoaderResourcesTest.java
       tests for the above
@@ -34,9 +59,22 @@ Modified (each source file carries a "Modified for the RetireX Online (RXO)
 Added (Copyright RetireX Online (RXO), Apache-2.0):
   versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/RendererPresencePayload.java
   versions/26.3/fabric/src/main/java/com/nvidia/rtxremix/fabric/mixin/ClientHandshakePresenceFabricMixin.java
-      once per connection, in the configuration phase, the client sends the
-      custom payload rtx-remix-renderer:presence carrying one VarInt (a
-      protocol version, nothing else), so a server can tell it renders with
-      Remix; servers that do not know the channel ignore it
+      once per connection, in the configuration phase, a client whose Remix
+      renderer started sends the custom payload rtx-remix-renderer:presence
+      carrying one VarInt (a protocol version, nothing else), so a server can
+      tell it renders with Remix; servers that do not know the channel ignore it
+  renderer-core/src/com/nvidia/rtxremix/core/ThinRuntimeSource.java
+  renderer-core/src/com/nvidia/rtxremix/core/ThinRuntimeInstaller.java
+  renderer-core/test/com/nvidia/rtxremix/core/ThinRuntimeInstallerTest.java
+  versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/OfficialRuntimeLocator.java
+      the thin-jar install described above; when the official file is not in
+      Downloads, on the Desktop or in the game folder, a Windows message box
+      offers to start NVIDIA's own download in the browser
+  packaging/rxo-thin.gradle
+  packaging/rxo-thin/official.properties
+      builds the thin jar, lists the runtime files, and fails the build if an
+      NVIDIA file is inside the jar
+  docs/rxo/
+      the player install guide
   versions/26.3/fabric/src/main/resources/RXO-MODIFICATIONS.txt
       this file

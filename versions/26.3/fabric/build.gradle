@@ -144,3 +144,6 @@ tasks.register('stageFabricApi', Copy) {
     into layout.buildDirectory.dir('dev')
     rename { 'fabric-api.jar' }
 }
+
+// RXO build: the thin jar (no NVIDIA binaries); see packaging/rxo-thin.gradle.
+apply from: rootProject.file('packaging/rxo-thin.gradle')

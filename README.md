@@ -1,3 +1,27 @@
+> **RetireX Online (RXO) unofficial build — not an NVIDIA repository.**
+>
+> This private repository holds the RetireX Online build of RTX Remix for Minecraft for
+> **Minecraft Java 26.3 (Fabric)**. It is based on NVIDIA's
+> [RTX Remix for Minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft) and the
+> community 26.3 port in its pull request #79. It is **not made, endorsed or supported by
+> NVIDIA**; please report its problems to RetireX Online, not to NVIDIA.
+>
+> - The mod code is Apache-2.0 (see `LICENSE` and `NOTICE`, kept unchanged). Every change is
+>   listed in [`RXO-MODIFICATIONS.txt`](versions/26.3/fabric/src/main/resources/RXO-MODIFICATIONS.txt).
+> - **No NVIDIA binary is in this repository or in the RXO jar.** The RXO "thin" jar carries the
+>   mod, the JNI bridge built from this repository and a list of the NVIDIA runtime files with
+>   their SHA-256 hashes. Each player downloads NVIDIA's official release (v0.1.1) from NVIDIA,
+>   and on the first launch the mod copies the listed runtime files out of it, unmodified, on the
+>   player's own PC. See [`packaging/rxo-thin.gradle`](packaging/rxo-thin.gradle) and
+>   `ThinRuntimeInstaller`.
+> - Player install guide: [`docs/rxo/INSTALL.ko.md`](docs/rxo/INSTALL.ko.md) (Korean),
+>   [`docs/rxo/INSTALL.en.md`](docs/rxo/INSTALL.en.md) (English).
+> - Build: `gradlew rxoThin -PmcVersion=26.3 -Ploader=fabric -Parch=win64` (JDK 25).
+>
+> NVIDIA's original README follows.
+
+---
+
 # RTX Remix for Minecraft
 
 Play Minecraft Java Edition 1.21.1 with real-time path tracing on a GeForce RTX

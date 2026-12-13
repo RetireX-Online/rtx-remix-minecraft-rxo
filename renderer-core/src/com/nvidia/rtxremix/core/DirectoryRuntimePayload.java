@@ -1,6 +1,9 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for the RetireX Online (RXO) 26.3 build: a few helpers are package-private
+ * so the RXO thin-jar installer (ThinRuntimeInstaller) can reuse them.
  */
 package com.nvidia.rtxremix.core;
 
@@ -45,7 +48,7 @@ public final class DirectoryRuntimePayload {
     private static final String[] OBSOLETE_RUNTIME_TEXTURES = {
             "water_normals_flipbook.dds"
     };
-    private static final Executor RETIRED_SDK_CLEANUP = new Executor() {
+    static final Executor RETIRED_SDK_CLEANUP = new Executor() {
         @Override
         public void execute(Runnable task) {
             Thread cleanup = new Thread(task, "DirectoryRuntimePayload-cleanup");
@@ -269,7 +272,7 @@ public final class DirectoryRuntimePayload {
                         : ""));
     }
 
-    private static void extractAuthorPayload(
+    static void extractAuthorPayload(
             Path nativeRoot,
             Path gameDir,
             ShippedPayloadHistory history,
@@ -324,7 +327,7 @@ public final class DirectoryRuntimePayload {
      * longer ships. Cleanup runs on every launch until it succeeds, while
      * unrelated files in the shared textures directory remain untouched.
      */
-    private static void cleanupObsoleteRuntimeTextures(Path gameDir, Reporter reporter) {
+    static void cleanupObsoleteRuntimeTextures(Path gameDir, Reporter reporter) {
         Path texturesDir = gameDir.resolve(TEXTURES_DIR);
         for (String name : OBSOLETE_RUNTIME_TEXTURES) {
             Path obsolete = texturesDir.resolve(name);
@@ -475,7 +478,7 @@ public final class DirectoryRuntimePayload {
     }
 
     /** Replaces {@code target} with {@code source}, in one step where the file system can. */
-    private static void moveReplacing(Path source, Path target) throws IOException {
+    static void moveReplacing(Path source, Path target) throws IOException {
         try {
             Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (AtomicMoveNotSupportedException e) {
@@ -509,7 +512,7 @@ public final class DirectoryRuntimePayload {
         totalBytes.addAndGet(attrs.size());
     }
 
-    private static void deleteRecursively(Path root) throws IOException {
+    static void deleteRecursively(Path root) throws IOException {
         if (!Files.exists(root)) return;
         Files.walkFileTree(root, new SimpleFileVisitor<Path>() {
             @Override
@@ -538,7 +541,7 @@ public final class DirectoryRuntimePayload {
      * helper does not provide rollback: cleanup starts before the staged move,
      * so a move failure can leave no live SDK directory.
      */
-    private static void retireAndSwap(
+    static void retireAndSwap(
             Path remixSdkDir, Path sdkStaging, Executor cleanup, Reporter reporter) throws IOException {
         if (Files.exists(remixSdkDir)) {
             Path retired = remixSdkDir.resolveSibling(
@@ -624,7 +627,7 @@ public final class DirectoryRuntimePayload {
      * intentionally swallowed: if a file is still locked this run, the next
      * run picks the same straggler up again.
      */
-    private static void cleanupRetiredSdkDirs(Path gameDir) {
+    static void cleanupRetiredSdkDirs(Path gameDir) {
         try (Stream<Path> stream = Files.list(gameDir)) {
             stream
                     .filter(Files::isDirectory)

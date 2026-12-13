@@ -6,7 +6,9 @@
  */
 package com.nvidia.rtxremix.fabric.mixin;
 
+import com.nvidia.rtxremix.minecraft.MinecraftRuntime;
 import com.nvidia.rtxremix.minecraft.RendererPresencePayload;
+import com.nvidia.rtxremix.minecraft.RemixRenderer;
 import net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
@@ -24,6 +26,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p>{@code handleLoginFinished} switches the outbound protocol to configuration and sends
  * the brand and the client information; at its tail the payload follows them, so it reaches
  * the server before the client could answer anything the server sends in that phase.
+ *
+ * <p>Only a client whose Remix renderer started announces itself: without the runtime (a thin
+ * jar whose player skipped NVIDIA's download) the game draws vanilla and wants vanilla data.
  */
 @Mixin(ClientHandshakePacketListenerImpl.class)
 public abstract class ClientHandshakePresenceFabricMixin {
@@ -37,6 +42,9 @@ public abstract class ClientHandshakePresenceFabricMixin {
         at = @At("TAIL")
     )
     private void rtxremix$announcePresence(ClientboundLoginFinishedPacket packet, CallbackInfo ci) {
-        connection.send(new ServerboundCustomPayloadPacket(RendererPresencePayload.INSTANCE));
+        RemixRenderer renderer = MinecraftRuntime.renderer();
+        if (renderer != null && renderer.isInitialized()) {
+            connection.send(new ServerboundCustomPayloadPacket(RendererPresencePayload.INSTANCE));
+        }
     }
 }

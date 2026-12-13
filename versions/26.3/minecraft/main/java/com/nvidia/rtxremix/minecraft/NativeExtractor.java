@@ -1,11 +1,16 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Modified for the RetireX Online (RXO) 26.3 build: an RXO thin jar (no NVIDIA binaries)
+ * installs the runtime from NVIDIA's official release file through ThinRuntimeInstaller.
  */
 package com.nvidia.rtxremix.minecraft;
 
 import com.nvidia.rtxremix.core.DirectoryRuntimePayload;
 import com.nvidia.rtxremix.core.ShippedPayloadHistory;
+import com.nvidia.rtxremix.core.ThinRuntimeInstaller;
+import java.nio.file.Path;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -43,17 +48,33 @@ public final class NativeExtractor {
     public static boolean extractIfNeeded() {
         try {
             MinecraftPlatform.Services platform = MinecraftPlatform.services();
+            Path nativeRoot = platform.modRoot().resolve(JAR_NATIVE_ROOT);
+            String archDir = DirectoryRuntimePayload.detectPlatformSdkDir(System.getProperty("os.arch"));
+            if (ThinRuntimeInstaller.isThin(nativeRoot)) {
+                // RXO thin jar: the NVIDIA runtime comes from the player's own download.
+                ThinRuntimeInstaller.Outcome outcome = ThinRuntimeInstaller.install(
+                        nativeRoot,
+                        platform.gameDirectory(),
+                        platform.modVersion(),
+                        archDir,
+                        ShippedPayloadHistory.loadBundled(),
+                        REPORTER,
+                        new OfficialRuntimeLocator(platform.gameDirectory()));
+                LOGGER.info("RXO thin runtime: {}", outcome);
+                return outcome != ThinRuntimeInstaller.Outcome.REJECTED_ARCHIVE;
+            }
             DirectoryRuntimePayload.install(
-                    platform.modRoot().resolve(JAR_NATIVE_ROOT),
+                    nativeRoot,
                     platform.gameDirectory(),
                     platform.modVersion(),
-                    DirectoryRuntimePayload.detectPlatformSdkDir(System.getProperty("os.arch")),
+                    archDir,
                     ShippedPayloadHistory.loadBundled(),
                     REPORTER);
             return true;
         } catch (Exception e) {
             LOGGER.error("Native extraction failed; the mod may not function correctly. "
                     + "Relaunch to retry the staged payload update.", e);
+            OfficialRuntimeLocator.reportInstallFailure(e);
             return false;
         }
     }
