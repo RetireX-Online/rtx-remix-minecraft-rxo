@@ -1,37 +1,39 @@
-# RXO용 RTX Remix 검토자 시험 안내 (rxo.2)
+# RXO용 RTX Remix 검토자 시험 안내 (rxo.3)
 
 이 문서는 비공개 저장소 `RetireX-Online/rtx-remix-minecraft-rxo`에 접근할 수 있는 **검토자**용입니다. 릴리스에 올린 빌드를 받아 각자 PC에서 RXO 서버(`cybox.kr`)에 접속해 보고, 결과를 Issues에 남기는 방법을 적었습니다.
 
 설치 자체는 [INSTALL.ko.md](INSTALL.ko.md)를 따릅니다. 여기에는 시험할 때 더 볼 것만 적습니다.
 
-## 이번 빌드(rxo.2)에서 바뀐 것
+## 이번 빌드(rxo.3)에서 바뀐 것
+
+rxo.3은 rxo.2에 **시야 범위 상한 80**을 더한 빌드입니다. 자바 시야 범위를 최대(110)로 두면 카트와 캐릭터가 베드락판의 절반 크기로 보였습니다. 자바 '보통'(70)이 베드락판 기본 시야와 거의 같은 크기입니다. 효과가 없던 구름 거리 상한(32청크)은 뺐습니다. 아래는 rxo.2에서 바뀐 내용입니다.
 
 12/13 운영자 PC(RTX 3070 8 GB, FHD 전체 화면)에서 rxo.1은 아주 많이 끊겼고, 뉴암스테르담 트랙에 들어간 지 11초 뒤 "RTX Remix Runtime has encountered a GPU Crash" 창과 함께 꺼졌습니다. 로그를 분석한 결과 그래픽 메모리(VRAM) 초과로 봅니다.
 
 | 바뀐 것 | 내용 |
 |---|---|
-| 옵션 상한 | 렌더·시뮬레이션 거리 12청크, 개체 거리 100%, 구름 거리 32청크(바닐라 구름만 해당, RTX 부담과는 무관), 이방성 필터링 끔. 게임을 켤 때와 서버에 접속할 때마다 맞춥니다. 더 낮은 값은 그대로 둡니다. |
+| 옵션 상한 | 렌더·시뮬레이션 거리 12청크, 개체 거리 100%, 시야 범위 80(rxo.3), 이방성 필터링 끔. 게임을 켤 때와 서버에 접속할 때마다 맞춥니다. 더 낮은 값은 그대로 둡니다. |
 | 텍스처 묶음 절감 | 이방성 필터링이 꺼지면 아이템 아틀라스가 16384×16384에서 16384×8192로, 블록 아틀라스가 1/8로 줄어듭니다. 서버 리소스팩의 큰 아틀라스는 모든 칸이 같은 반사·금속 층을 상수로 바꾸고, 발광 층은 절반 크기로 올립니다. |
 | NVIDIA 진단 기본 끔 | 첫 실행 때 NVIDIA 런타임의 충돌 보고·사용 통계 동의를 **꺼짐**으로 미리 저장합니다. 이미 본인이 고른 값은 바꾸지 않습니다. |
 
 ## 1. 받기
 
-1. 저장소의 **Releases**에서 최신 `v0.1.1-rxo.2`를 엽니다.
+1. 저장소의 **Releases**에서 최신 `v0.1.1-rxo.3`를 엽니다.
    - https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases
 2. Assets에서 두 파일을 받습니다.
-   - `rxo-rtx-remix-0.1.1-rxo.2-mc26.3-fabric-win64.jar`
+   - `rxo-rtx-remix-0.1.1-rxo.3-mc26.3-fabric-win64.jar`
    - `SHA256SUMS.txt`
 3. 받은 jar가 온전한지 확인합니다. PowerShell에서:
 
    ```powershell
-   Get-FileHash "$env:USERPROFILE\Downloads\rxo-rtx-remix-0.1.1-rxo.2-mc26.3-fabric-win64.jar" -Algorithm SHA256
+   Get-FileHash "$env:USERPROFILE\Downloads\rxo-rtx-remix-0.1.1-rxo.3-mc26.3-fabric-win64.jar" -Algorithm SHA256
    ```
 
    나온 값이 `SHA256SUMS.txt`의 값과 같아야 합니다.
 4. GitHub CLI를 쓴다면 이렇게 받아도 됩니다.
 
    ```powershell
-   gh release download v0.1.1-rxo.2 -R RetireX-Online/rtx-remix-minecraft-rxo
+   gh release download v0.1.1-rxo.3 -R RetireX-Online/rtx-remix-minecraft-rxo
    ```
 
 5. 나머지 파일(NVIDIA 공식 파일, Fabric 설치 프로그램, Fabric API)은 [INSTALL.ko.md](INSTALL.ko.md)의 "받을 파일"대로 각 공식 사이트에서 받습니다. RXO는 NVIDIA 파일을 나눠 주지 않습니다.
@@ -45,7 +47,7 @@
 - 해상도는 **FHD(1920×1080)**로 시험합니다. 4K는 FHD 결과를 먼저 남긴 뒤 선택으로 시험합니다.
 - 시험 중에는 **게임 창을 앞에** 두세요. 다른 창을 보고 있으면 모드가 fps를 10으로 제한해 끊겨 보입니다.
 - NVIDIA 오버레이, OBS, 하드웨어 가속을 쓰는 브라우저처럼 그래픽 메모리를 쓰는 프로그램은 닫고 시험합니다.
-- rxo.1을 쓰던 폴더라면 `mods`에서 rxo.1 jar를 빼고 rxo.2 jar를 넣습니다. NVIDIA 런타임은 다시 복사하지 않습니다.
+- 이전 빌드(rxo.1·rxo.2)를 쓰던 폴더라면 `mods`에서 그 jar를 빼고 rxo.3 jar를 넣습니다. NVIDIA 런타임은 다시 복사하지 않습니다.
 
 ## 3. 켜자마자 확인할 것
 
@@ -97,7 +99,7 @@ Select-String -Path "$env:LOCALAPPDATA\NVIDIA\RTXRemix\user_settings\*.conf" -Pa
 아래 내용을 적어 주세요.
 
 ```
-빌드: rxo-rtx-remix-0.1.1-rxo.2 (SHA-256 앞 8자리: ________)
+빌드: rxo-rtx-remix-0.1.1-rxo.3 (SHA-256 앞 8자리: ________)
 그래픽카드 / VRAM / 드라이버: ________
 해상도 / 전체 화면 여부: ________
 램 / -Xmx: ________

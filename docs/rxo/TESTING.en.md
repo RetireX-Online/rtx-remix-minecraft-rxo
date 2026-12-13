@@ -1,37 +1,39 @@
-# RTX Remix for RXO: Reviewer Test Guide (rxo.2)
+# RTX Remix for RXO: Reviewer Test Guide (rxo.3)
 
 This guide is for **reviewers** with access to the private repository `RetireX-Online/rtx-remix-minecraft-rxo`. It explains how to download the released build, join the RXO server (`cybox.kr`) on your own PC, and report the results in Issues.
 
 For the installation itself, follow [INSTALL.en.md](INSTALL.en.md). This guide only adds what to check while testing. The Korean file [TESTING.ko.md](TESTING.ko.md) is the main version.
 
-## What Changed In This Build (rxo.2)
+## What Changed In This Build (rxo.3)
+
+rxo.3 is rxo.2 plus a **field of view limit of 80**. With Java's field of view at its widest (110) the kart and the rider looked half the size the Bedrock client shows them; Java's "Normal" (70) is about the same size as Bedrock's default. The cloud distance limit (32 chunks), which had no effect, is gone. The changes of rxo.2 follow.
 
 On 12/13, rxo.1 was very choppy on the operator's PC (RTX 3070 8 GB, FHD fullscreen). Eleven seconds after entering the New Amsterdam track it showed "RTX Remix Runtime has encountered a GPU Crash" and closed. The logs point to the video memory (VRAM) running out.
 
 | Change | Details |
 |---|---|
-| Option limits | Render and simulation distance 12 chunks, entity distance 100%, cloud distance 32 chunks (vanilla clouds only; it does not change the RTX cost), anisotropic filtering off. Applied when the game starts and on every server join. Lower values are kept. |
+| Option limits | Render and simulation distance 12 chunks, entity distance 100%, field of view 80 (rxo.3), anisotropic filtering off. Applied when the game starts and on every server join. Lower values are kept. |
 | Texture atlas savings | With anisotropic filtering off, the item atlas shrinks from 16384×16384 to 16384×8192 and the block atlas to 1/8. For the server pack's large atlas, roughness and metallic layers that hold one value become constants, and the emissive layer is uploaded at half size. |
 | NVIDIA diagnostics off by default | On the first launch, the NVIDIA runtime's crash reporting and usage tracking permissions are saved as **off**. A choice you already made is not changed. |
 
 ## 1. Download
 
-1. Open the latest `v0.1.1-rxo.2` under the repository's **Releases**.
+1. Open the latest `v0.1.1-rxo.3` under the repository's **Releases**.
    - https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases
 2. Download two files from Assets.
-   - `rxo-rtx-remix-0.1.1-rxo.2-mc26.3-fabric-win64.jar`
+   - `rxo-rtx-remix-0.1.1-rxo.3-mc26.3-fabric-win64.jar`
    - `SHA256SUMS.txt`
 3. Check that the jar is complete. In PowerShell:
 
    ```powershell
-   Get-FileHash "$env:USERPROFILE\Downloads\rxo-rtx-remix-0.1.1-rxo.2-mc26.3-fabric-win64.jar" -Algorithm SHA256
+   Get-FileHash "$env:USERPROFILE\Downloads\rxo-rtx-remix-0.1.1-rxo.3-mc26.3-fabric-win64.jar" -Algorithm SHA256
    ```
 
    The value must match the one in `SHA256SUMS.txt`.
 4. With the GitHub CLI you can also run:
 
    ```powershell
-   gh release download v0.1.1-rxo.2 -R RetireX-Online/rtx-remix-minecraft-rxo
+   gh release download v0.1.1-rxo.3 -R RetireX-Online/rtx-remix-minecraft-rxo
    ```
 
 5. Get the other files (the NVIDIA official file, the Fabric installer, Fabric API) from their official sites as listed under "Files To Download" in [INSTALL.en.md](INSTALL.en.md). RXO does not distribute NVIDIA files.
@@ -45,7 +47,7 @@ Follow Steps 1 to 5 of [INSTALL.en.md](INSTALL.en.md). For testing we suggest:
 - Test at **FHD (1920×1080)**. 4K is optional, after you have reported the FHD result.
 - Keep the **game window in front** while testing. When you look at another window, the mod limits the game to 10 fps and it looks choppy.
 - Close programs that use video memory, such as the NVIDIA overlay, OBS, or browsers with hardware acceleration.
-- If the folder had rxo.1, take the rxo.1 jar out of `mods` and put the rxo.2 jar in. The NVIDIA runtime is not copied again.
+- If the folder had an earlier build (rxo.1 or rxo.2), take that jar out of `mods` and put the rxo.3 jar in. The NVIDIA runtime is not copied again.
 
 ## 3. Check Right After Starting
 
@@ -97,7 +99,7 @@ Open a new issue under the repository's **Issues**: https://github.com/RetireX-O
 Please fill in:
 
 ```
-Build: rxo-rtx-remix-0.1.1-rxo.2 (first 8 characters of SHA-256: ________)
+Build: rxo-rtx-remix-0.1.1-rxo.3 (first 8 characters of SHA-256: ________)
 Graphics card / VRAM / driver: ________
 Resolution / fullscreen: ________
 RAM / -Xmx: ________

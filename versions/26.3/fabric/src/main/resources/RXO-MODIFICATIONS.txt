@@ -55,7 +55,7 @@ Modified (each source file carries a "Modified for the RetireX Online (RXO)
       name, description, contributors and contact say this is the unofficial
       RXO build, so its problems are not reported to NVIDIA
   project-state.json
-      mod version 0.1.1-rxo.2 and display name
+      mod version 0.1.1-rxo.3 and display name
   versions/26.3/fabric/build.gradle
       applies packaging/rxo-thin.gradle
   README.md
@@ -95,10 +95,12 @@ Added (Copyright RetireX Online (RXO), Apache-2.0):
   renderer-core/test/com/nvidia/rtxremix/core/RxoOptionLimitsTest.java
   versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/RxoOptionGuard.java
       keeps render and simulation distance at most 12 chunks (the RXO server
-      sends 12), entity distance at most 100 %, cloud distance at most 32 and
+      sends 12), entity distance at most 100 %, field of view at most 80
+      (rxo.3: at 110 the kart looked half the size Bedrock shows it) and
       anisotropic texture filtering off (its sprite padding doubled the RXO
       item atlas and made the block atlas eight times larger); lower values
-      are kept; -Drxo.rtx.optionLimits=false turns it off
+      are kept; -Drxo.rtx.optionLimits=false turns it off (the cloud distance
+      limit of rxo.2 is gone: RTX Remix places its clouds by its own range)
   renderer-core/src/com/nvidia/rtxremix/minecraft/entity/AtlasLayerBudget.java
   renderer-core/test/com/nvidia/rtxremix/minecraft/entity/AtlasLayerBudgetTest.java
       the atlas layer savings described under RemixEntitySubmitter

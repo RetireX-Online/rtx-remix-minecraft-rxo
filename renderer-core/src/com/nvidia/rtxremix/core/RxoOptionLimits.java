@@ -1,9 +1,14 @@
 /*
  * RetireX Online (RXO) addition, 2026-12-13. Apache-2.0, like the rest of this mod's code.
  *
- * Upper limits the RXO build keeps on vanilla video options, because path tracing pays for every chunk, entity and
- * cloud the game draws. The RetireX Online Java server sends 12 chunks and tracks entities at vanilla ranges, so
- * anything above these values only costs frames there. A player may still choose LOWER values.
+ * Upper limits the RXO build keeps on vanilla video options, because path tracing pays for every chunk and entity the
+ * game draws. The RetireX Online Java server sends 12 chunks and tracks entities at vanilla ranges, so anything above
+ * these values only costs frames there. A player may still choose LOWER values.
+ *
+ * Field of view (rxo.3): at most 80. At Java's widest (110, Quake Pro) the kart and its rider looked half the size the
+ * Bedrock client (FOV 60) shows them; Java's 70 matches Bedrock within a few degrees (operator captures, 2026-12-13),
+ * and the server's speed lens widens the view further while racing. The cloud distance limit of rxo.2 is gone: RTX
+ * Remix places its clouds by its own distance, so the vanilla setting did not lower the cost.
  *
  * Anisotropic texture filtering is turned off: with it the vanilla stitcher pads every sprite for the anisotropy
  * level, which doubled the RXO item atlas to 16384x16384 and, with the path tracer's copy of it and its LabPBR layers,
@@ -23,10 +28,10 @@ public final class RxoOptionLimits {
     public static final int MAX_SIMULATION_DISTANCE = 12;
     /** Entity distance scaling: 1.0 = 100 %, the ranges the server tracks entities at. */
     public static final double MAX_ENTITY_DISTANCE_SCALING = 1.0;
-    /** Cloud distance in chunks. */
-    public static final int MAX_CLOUD_RANGE = 32;
+    /** Field of view in degrees (Java's own setting; 70 is "Normal"). */
+    public static final int MAX_FOV = 80;
 
-    public record Values(int renderDistance, int simulationDistance, double entityDistanceScaling, int cloudRange,
+    public record Values(int renderDistance, int simulationDistance, double entityDistanceScaling, int fov,
                          boolean anisotropicFiltering) {}
 
     public record Plan(Values values, List<String> changes) {
@@ -45,11 +50,11 @@ public final class RxoOptionLimits {
             changes.add("entityDistanceScaling " + ent + " -> " + MAX_ENTITY_DISTANCE_SCALING);
             ent = MAX_ENTITY_DISTANCE_SCALING;
         }
-        int cloud = cap("cloudRange", current.cloudRange(), MAX_CLOUD_RANGE, changes);
+        int fov = cap("fov", current.fov(), MAX_FOV, changes);
         if (current.anisotropicFiltering()) {
             changes.add("textureFiltering anisotropic -> none");
         }
-        return new Plan(new Values(rd, sim, ent, cloud, false), List.copyOf(changes));
+        return new Plan(new Values(rd, sim, ent, fov, false), List.copyOf(changes));
     }
 
     private static int cap(String name, int value, int max, List<String> changes) {

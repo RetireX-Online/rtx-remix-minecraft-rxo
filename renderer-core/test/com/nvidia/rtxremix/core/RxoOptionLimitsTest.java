@@ -12,16 +12,16 @@ import org.junit.jupiter.api.Test;
 class RxoOptionLimitsTest {
     @Test
     void aVanillaMaxProfileIsBroughtDownToTheServerValues() {
-        RxoOptionLimits.Plan p = RxoOptionLimits.plan(new RxoOptionLimits.Values(32, 32, 5.0, 128, true));
-        assertEquals(new RxoOptionLimits.Values(12, 12, 1.0, RxoOptionLimits.MAX_CLOUD_RANGE, false), p.values());
+        RxoOptionLimits.Plan p = RxoOptionLimits.plan(new RxoOptionLimits.Values(32, 32, 5.0, 110, true));
+        assertEquals(new RxoOptionLimits.Values(12, 12, 1.0, 80, false), p.values());
         assertEquals(List.of("renderDistance 32 -> 12", "simulationDistance 32 -> 12",
-                "entityDistanceScaling 5.0 -> 1.0", "cloudRange 128 -> " + RxoOptionLimits.MAX_CLOUD_RANGE,
+                "entityDistanceScaling 5.0 -> 1.0", "fov 110 -> 80",
                 "textureFiltering anisotropic -> none"), p.changes());
     }
 
     @Test
     void lowerChoicesAreKept() {
-        RxoOptionLimits.Values low = new RxoOptionLimits.Values(8, 5, 0.75, 8, false);
+        RxoOptionLimits.Values low = new RxoOptionLimits.Values(8, 5, 0.75, 70, false);
         RxoOptionLimits.Plan p = RxoOptionLimits.plan(low);
         assertEquals(low, p.values());
         assertFalse(p.changed());
@@ -29,6 +29,6 @@ class RxoOptionLimitsTest {
 
     @Test
     void exactlyTheLimitsAreNotAChange() {
-        assertFalse(RxoOptionLimits.plan(new RxoOptionLimits.Values(12, 12, 1.0, RxoOptionLimits.MAX_CLOUD_RANGE, false)).changed());
+        assertFalse(RxoOptionLimits.plan(new RxoOptionLimits.Values(12, 12, 1.0, RxoOptionLimits.MAX_FOV, false)).changed());
     }
 }

@@ -2,8 +2,9 @@
  * RetireX Online (RXO) addition, 2026-12-13. Apache-2.0, like the rest of this mod's code.
  *
  * Applies RxoOptionLimits to the vanilla options when the client starts and whenever it joins a server, so a profile
- * copied from a vanilla setup (render distance 32, entity distance 500 %, cloud distance 128, anisotropic filtering)
- * cannot overload the path tracer. Lower values are left alone. -Drxo.rtx.optionLimits=false turns this off.
+ * copied from a vanilla setup (render distance 32, entity distance 500 %, anisotropic filtering) cannot overload the
+ * path tracer, and a field of view above 80 does not shrink the kart (rxo.3). Lower values are left alone.
+ * -Drxo.rtx.optionLimits=false turns this off.
  */
 package com.nvidia.rtxremix.minecraft;
 
@@ -27,7 +28,7 @@ public final class RxoOptionGuard {
             Options o = client.options;
             RxoOptionLimits.Plan plan = RxoOptionLimits.plan(new RxoOptionLimits.Values(
                     o.renderDistance().get(), o.simulationDistance().get(),
-                    o.entityDistanceScaling().get(), o.cloudRange().get(),
+                    o.entityDistanceScaling().get(), o.fov().get(),
                     o.textureFiltering().get() == TextureFilteringMethod.ANISOTROPIC));
             if (!plan.changed()) {
                 return;
@@ -36,7 +37,7 @@ public final class RxoOptionGuard {
             o.renderDistance().set(v.renderDistance());
             o.simulationDistance().set(v.simulationDistance());
             o.entityDistanceScaling().set(v.entityDistanceScaling());
-            o.cloudRange().set(v.cloudRange());
+            o.fov().set(v.fov());
             if (!v.anisotropicFiltering() && o.textureFiltering().get() == TextureFilteringMethod.ANISOTROPIC) {
                 // Takes effect at the next atlas stitch: the server resource pack loads after this.
                 o.textureFiltering().set(TextureFilteringMethod.NONE);

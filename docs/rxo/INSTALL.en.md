@@ -1,9 +1,10 @@
 <!--
 Editor notes (remove before release)
-- Status: draft, 2026-12-13 (rxo.2). The Korean file INSTALL.ko.md is the main version.
+- Status: draft, 2026-12-13 (rxo.3). The Korean file INSTALL.ko.md is the main version.
 - During review, the download, contact and source links point to the private repository (Releases, Issues). Change them to public addresses before a public release.
 - [needs check]: written from general knowledge; confirm before release.
 - rxo.2: on 12/13 the operator's PC (RTX 3070 8 GB, FHD fullscreen) lost the GPU (VK_ERROR_DEVICE_LOST) 11 s after entering a track with rxo.1. The cause is taken to be running out of video memory (anisotropic filtering padding made the item atlas 16384² and the block atlas 8x larger, plus the Remix PBR layers). rxo.2 adds option limits, atlas layer savings and diagnostics off by default. Not yet confirmed in game by the operator.
+- rxo.3: a field of view limit of 80 (operator 12/13: at Java FOV 110 the kart and the rider looked half the size the Bedrock client shows them; Java 70 is about Bedrock 60). The cloud distance limit, which had no effect, is gone.
 - Memory: the 12/13 lab ran the thin jar with -Xmx6G through a drive on the RXO server. The whole game process then used about 9.7 GB (4K window, 6 GB heap + renderer). The lower limit on a 16 GB PC is not measured yet.
 -->
 
@@ -39,7 +40,7 @@ Minecraft Java Edition 26.3 · Fabric · 64-bit Windows
 
 ## Files To Download
 
-1. **RXO mod**: `rxo-rtx-remix-0.1.1-rxo.2-mc26.3-fabric-win64.jar`
+1. **RXO mod**: `rxo-rtx-remix-0.1.1-rxo.3-mc26.3-fabric-win64.jar`
    - Download: https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases (Assets of the latest release)
    - `SHA256SUMS.txt` there lets you check the file is complete.
 2. **NVIDIA official file**: `rtx-remix-renderer-0.1.1-202611060211-7d2ba9f.jar`
@@ -79,7 +80,7 @@ Minecraft Java Edition 26.3 · Fabric · 64-bit Windows
 2. Open the `mods` folder inside it. Create it if it does not exist.
 3. Put two files in `mods`:
    - Fabric API (`fabric-api-…+26.3.jar`)
-   - The RXO mod (`rxo-rtx-remix-0.1.1-rxo.2-mc26.3-fabric-win64.jar`)
+   - The RXO mod (`rxo-rtx-remix-0.1.1-rxo.3-mc26.3-fabric-win64.jar`)
 4. Do **not** put the NVIDIA official file (`rtx-remix-renderer-0.1.1-…jar`) there.
 5. Remove other mods that change rendering or chunk loading (for example Sodium or Iris). They are likely to conflict.
 
@@ -154,7 +155,7 @@ Path tracing costs more for every chunk and entity the game draws. So this build
 | Render Distance | 12 chunks | The RXO server sends 12 chunks. A higher value shows nothing more and only costs frames. |
 | Simulation Distance | 12 chunks | Same as above. |
 | Entity Distance | 100% | The distance the server sends entities at. |
-| Cloud Distance | 32 chunks | The range of vanilla clouds. Path-traced clouds are drawn over the same range whatever this value is, so it does not lower the RTX cost. The next build drops this limit. |
+| FOV | 80 | A wider field of view makes the kart and the rider look smaller. Java's "Normal" (70) shows them about the size the Bedrock client's default does. |
 | Texture Filtering | "None" if it is Anisotropic | Anisotropic filtering makes the texture atlases much larger and overflows the video memory of an 8 GB card. The path-traced picture handles textures itself, so it looks almost the same. |
 
 - Changed values are written to `logs\latest.log` as `RXO option limits`.
@@ -204,7 +205,7 @@ Do **not** send the `.dmp` files in the `crash\` folder. They may contain your M
 ## Uninstall
 
 1. Quit the game.
-2. In the game folder's `mods` folder, delete `rxo-rtx-remix-0.1.1-rxo.2-mc26.3-fabric-win64.jar`. You can also delete Fabric API if no other mod uses it.
+2. In the game folder's `mods` folder, delete `rxo-rtx-remix-0.1.1-rxo.3-mc26.3-fabric-win64.jar`. You can also delete Fabric API if no other mod uses it.
 3. In the game folder, delete these files and folders that the mod created:
    - `remix-sdk\` (the NVIDIA runtime, about 900 MB)
    - `rtx.conf`
