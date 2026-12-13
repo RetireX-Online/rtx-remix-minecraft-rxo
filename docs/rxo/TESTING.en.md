@@ -10,7 +10,7 @@ On 12/13, rxo.1 was very choppy on the operator's PC (RTX 3070 8 GB, FHD fullscr
 
 | Change | Details |
 |---|---|
-| Option limits | Render and simulation distance 12 chunks, entity distance 100%, cloud distance 32 chunks, anisotropic filtering off. Applied when the game starts and on every server join. Lower values are kept. |
+| Option limits | Render and simulation distance 12 chunks, entity distance 100%, cloud distance 32 chunks (vanilla clouds only; it does not change the RTX cost), anisotropic filtering off. Applied when the game starts and on every server join. Lower values are kept. |
 | Texture atlas savings | With anisotropic filtering off, the item atlas shrinks from 16384×16384 to 16384×8192 and the block atlas to 1/8. For the server pack's large atlas, roughness and metallic layers that hold one value become constants, and the emissive layer is uploaded at half size. |
 | NVIDIA diagnostics off by default | On the first launch, the NVIDIA runtime's crash reporting and usage tracking permissions are saved as **off**. A choice you already made is not changed. |
 
@@ -43,6 +43,8 @@ Follow Steps 1 to 5 of [INSTALL.en.md](INSTALL.en.md). For testing we suggest:
 - Set a separate **Game directory** in the launcher profile (for example `%APPDATA%\.minecraft-rxo-rtx`). Your usual Minecraft settings stay separate, and you can delete the folder after testing.
 - Keep the JVM arguments at `-Xmx6G`.
 - Test at **FHD (1920×1080)**. 4K is optional, after you have reported the FHD result.
+- Keep the **game window in front** while testing. When you look at another window, the mod limits the game to 10 fps and it looks choppy.
+- Close programs that use video memory, such as the NVIDIA overlay, OBS, or browsers with hardware acceleration.
 - If the folder had rxo.1, take the rxo.1 jar out of `mods` and put the rxo.2 jar in. The NVIDIA runtime is not copied again.
 
 ## 3. Check Right After Starting

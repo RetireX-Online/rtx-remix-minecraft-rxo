@@ -147,14 +147,14 @@ Why turn them off? This is an unofficial build. NVIDIA does not support it. Repo
 
 ## Settings The RXO Build Keeps In Range
 
-Path tracing costs more for every chunk, entity and cloud the game draws. So this build keeps the values below from going higher, when the game starts and every time you join a server. If you chose a lower value, it stays.
+Path tracing costs more for every chunk and entity the game draws. So this build keeps the values below from going higher, when the game starts and every time you join a server. If you chose a lower value, it stays.
 
 | Minecraft setting | Limit | Why |
 |---|---|---|
 | Render Distance | 12 chunks | The RXO server sends 12 chunks. A higher value shows nothing more and only costs frames. |
 | Simulation Distance | 12 chunks | Same as above. |
 | Entity Distance | 100% | The distance the server sends entities at. |
-| Cloud Distance | 32 chunks | Clouds still show. |
+| Cloud Distance | 32 chunks | The range of vanilla clouds. Path-traced clouds are drawn over the same range whatever this value is, so it does not lower the RTX cost. The next build drops this limit. |
 | Texture Filtering | "None" if it is Anisotropic | Anisotropic filtering makes the texture atlases much larger and overflows the video memory of an 8 GB card. The path-traced picture handles textures itself, so it looks almost the same. |
 
 - Changed values are written to `logs\latest.log` as `RXO option limits`.
@@ -169,6 +169,7 @@ Path tracing costs more for every chunk, entity and cloud the game draws. So thi
 - When you first enter a world, the scene may look dark or half-drawn for a moment while shaders compile.
 - Other mods that change rendering or chunk loading may conflict.
 - 4K is heavy on a card with 8 GB of video memory. FHD is recommended.
+- When the game window is not in front, the mod limits it to 10 fps. Keep the game window in front when you judge stutter.
 
 ## Troubleshooting
 
