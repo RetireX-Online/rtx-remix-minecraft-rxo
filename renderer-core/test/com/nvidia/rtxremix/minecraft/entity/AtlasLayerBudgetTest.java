@@ -1,4 +1,6 @@
 /*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright (c) 2026 RetireX Online (RXO)
  * RetireX Online (RXO) addition, 2026-12-13. Apache-2.0.
  */
 package com.nvidia.rtxremix.minecraft.entity;

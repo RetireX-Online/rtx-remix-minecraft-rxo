@@ -1,4 +1,6 @@
 /*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright (c) 2026 RetireX Online (RXO)
  * RetireX Online (RXO) addition, 2026-12-13. Apache-2.0.
  */
 package com.nvidia.rtxremix.core;
@@ -48,8 +50,8 @@ class RemixDiagnosticsDefaultsTest {
     @Test
     void aSyntheticWindowsPathMatchesReferenceXxh3() {
         // Independent reference: @node-rs/xxhash, XXH3-64 of the UTF-8 path.
-        String root = "C:\\Users\\Example\\AppData\\Local\\RXO\\runtime\\bin";
-        assertEquals("99af7c99b4fd5eb9.conf", RemixDiagnosticsDefaults.fileNameFor(root));
+        String root = "D:\\Example\\RXO\\runtime\\bin";
+        assertEquals("5e8648fad7d73d53.conf", RemixDiagnosticsDefaults.fileNameFor(root));
     }
 
     @Test

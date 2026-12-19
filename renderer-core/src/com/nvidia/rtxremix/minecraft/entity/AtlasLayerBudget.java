@@ -1,4 +1,6 @@
 /*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright (c) 2026 RetireX Online (RXO)
  * RetireX Online (RXO) addition, 2026-12-13. Apache-2.0, like the rest of this mod's code.
  *
  * Keeps the parallel LabPBR layers of a huge runtime-stitched entity atlas (a server pack's item atlas reaches

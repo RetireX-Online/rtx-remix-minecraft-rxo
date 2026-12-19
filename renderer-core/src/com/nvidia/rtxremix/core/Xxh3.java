@@ -1,8 +1,10 @@
 /*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright (c) 2026 RetireX Online (RXO)
  * RetireX Online (RXO) addition, 2026-12-13. Apache-2.0, like the rest of this mod's code.
  *
  * XXH3_64bits with seed 0 and the default secret, as defined by xxHash (BSD-2-Clause, Yann Collet):
- * https://github.com/Cyan4973/xxHash/blob/dev/doc/xxhash_spec.md . Written from the specification so that
+ * https://github.com/Cyan4973/xxHash/blob/v0.8.3/doc/xxhash_spec.md . Written from the specification so that
  * RemixDiagnosticsDefaults can find the per-game settings file that the NVIDIA runtime names with
  * XXH3_64bits(UTF-8 of the canonical game root path) (dxvk-remix src/util/util_per_game_config.h).
  */
