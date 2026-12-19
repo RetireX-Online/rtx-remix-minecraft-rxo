@@ -4,7 +4,7 @@
  *
  * Modified for the RetireX Online (RXO) 26.3 build: an RXO thin jar (no NVIDIA binaries)
  * installs the runtime from NVIDIA's official release file through ThinRuntimeInstaller, and NVIDIA's crash
- * reporting and usage tracking start OFF (RemixDiagnosticsDefaults) unless the player turns them on.
+ * reporting and usage tracking are disabled at launch. The first-use overlay is suppressed separately.
  */
 package com.nvidia.rtxremix.minecraft;
 
@@ -43,17 +43,21 @@ public final class NativeExtractor {
 
     private NativeExtractor() {}
 
-    /** RXO: before the runtime first reads its settings, write NVIDIA's two data-collection permissions as off. */
-    private static void seedDiagnosticsDefaults() {
+    /** Run before loading an installed DLL, including an upgrade with an existing SDK. */
+    static boolean prepareDiagnostics() {
         try {
-            String localAppData = System.getenv("LOCALAPPDATA");
-            RemixDiagnosticsDefaults.Result r = RemixDiagnosticsDefaults.apply(
-                    localAppData == null || localAppData.isEmpty() ? null : Path.of(localAppData),
+            if ("1".equals(System.getenv("RTX_AUTOMATION_DISABLE_BLOCKING_DIALOG_BOXES"))) {
+                LOGGER.warn("RXO: refusing automatic crash-report consent. Remove RTX_AUTOMATION_DISABLE_BLOCKING_DIALOG_BOXES.");
+                return false;
+            }
+            String local = System.getenv("LOCALAPPDATA");
+            var result = RemixDiagnosticsDefaults.apply(local == null || local.isBlank() ? null : Path.of(local),
                     RemixDiagnosticsDefaults.currentGameRoot());
-            LOGGER.info("RXO: NVIDIA crash reporting / usage tracking defaults: {} ({}){}", r.outcome(), r.detail(),
-                    r.file() == null ? "" : " in " + r.file());
+            LOGGER.info("RXO: diagnostics policy {} ({})", result.outcome(), result.detail());
+            return result.outcome() != RemixDiagnosticsDefaults.Outcome.SKIPPED;
         } catch (RuntimeException e) {
-            LOGGER.warn("RXO: could not set NVIDIA diagnostics defaults", e);
+            LOGGER.warn("RXO: could not set diagnostics policy", e);
+            return false;
         }
     }
 
@@ -62,7 +66,6 @@ public final class NativeExtractor {
      *         distinguish that failure from a runtime that was simply absent
      */
     public static boolean extractIfNeeded() {
-        seedDiagnosticsDefaults();
         try {
             MinecraftPlatform.Services platform = MinecraftPlatform.services();
             Path nativeRoot = platform.modRoot().resolve(JAR_NATIVE_ROOT);

@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2024-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
+ * Modified for the RetireX Online (RXO) 26.3 build: verify privacy settings before Remix startup.
  */
 package com.nvidia.rtxremix.minecraft;
 
@@ -98,6 +99,11 @@ public final class MinecraftClientRuntime implements MinecraftRuntime.Host {
         Path dll = RemixRenderer.runtimeDll(
                 MinecraftPlatform.services().gameDirectory());
         remixAvailable = Files.isRegularFile(dll);
+        if (remixAvailable && !NativeExtractor.prepareDiagnostics()) {
+            remixAvailable = false;
+            MinecraftRuntime.LOGGER.warn("RXO: privacy settings could not be verified. Using the standard renderer.");
+            return;
+        }
         if (remixAvailable) {
             MinecraftRuntime.LOGGER.info("Found RTX Remix SDK at: {}", dll);
         } else {

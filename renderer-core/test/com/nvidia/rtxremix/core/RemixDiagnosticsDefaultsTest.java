@@ -4,7 +4,6 @@
 package com.nvidia.rtxremix.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -61,36 +60,32 @@ class RemixDiagnosticsDefaultsTest {
         assertEquals(RemixDiagnosticsDefaults.Outcome.SEEDED, r.outcome());
         assertEquals(local.resolve("NVIDIA/RTXRemix/user_settings")
                 .resolve(RemixDiagnosticsDefaults.fileNameFor(root.toRealPath().toString())), r.file());
-        assertEquals("allowCrashReporting = False\r\nallowUsageTracking = False\r\n", Files.readString(r.file()));
+        assertEquals("allowCrashReporting = False\r\nallowUsageTracking = False\r\nneverShowFirstUseGuide = True\r\n",
+                Files.readString(r.file()));
         assertEquals(RemixDiagnosticsDefaults.Outcome.KEPT, RemixDiagnosticsDefaults.apply(local, root).outcome());
     }
 
     @Test
-    void aChoiceThePlayerMadeIsNeverChanged(@TempDir Path tmp) throws Exception {
-        Path root = Files.createDirectories(tmp.resolve("bin"));
-        Path dir = Files.createDirectories(tmp.resolve("local/NVIDIA/RTXRemix/user_settings"));
-        Path file = dir.resolve(RemixDiagnosticsDefaults.fileNameFor(root.toRealPath().toString()));
-        String chosen = "neverShowFirstUseGuide = True\r\nallowCrashReporting = True\r\nallowUsageTracking = True\r\n";
-        Files.writeString(file, chosen);
-        assertEquals(RemixDiagnosticsDefaults.Outcome.KEPT, RemixDiagnosticsDefaults.apply(tmp.resolve("local"), root).outcome());
-        assertEquals(chosen, Files.readString(file));
+    void upgradesOnlyTheThreeSettingsAndIsIdempotent() {
+        String old = "\ufeffallowCrashReporting = True\nother = 99\nallowUsageTracking=True\n"
+                + "  neverShowFirstUseGuide = False\n# note\nallowCrashReporting=True";
+        String next = RemixDiagnosticsDefaults.enforce(old);
+        assertEquals("allowCrashReporting = False\nother = 99\nallowUsageTracking = False\n"
+                + "neverShowFirstUseGuide = True\n# note\nallowCrashReporting = False", next);
+        assertEquals(next, RemixDiagnosticsDefaults.enforce(next));
     }
 
     @Test
-    void onlyTheMissingPermissionIsAddedAndTheLineEndingsStay(@TempDir Path tmp) throws Exception {
-        Path root = Files.createDirectories(tmp.resolve("bin"));
-        Path dir = Files.createDirectories(tmp.resolve("local/NVIDIA/RTXRemix/user_settings"));
-        Path file = dir.resolve(RemixDiagnosticsDefaults.fileNameFor(root.toRealPath().toString()));
-        Files.writeString(file, "neverShowFirstUseGuide = True\nallowCrashReporting = True");
-        RemixDiagnosticsDefaults.Result r = RemixDiagnosticsDefaults.apply(tmp.resolve("local"), root);
-        assertEquals(RemixDiagnosticsDefaults.Outcome.SEEDED, r.outcome());
-        assertEquals("neverShowFirstUseGuide = True\nallowCrashReporting = True\nallowUsageTracking = False\n",
-                Files.readString(file));
-        assertTrue(r.detail().contains("allowUsageTracking"));
+    void partialSettingsKeepNewlinesAndUnrelatedOptions() {
+        assertEquals("x = 42\nneverShowFirstUseGuide = True\nallowCrashReporting = False\nallowUsageTracking = False\n",
+                RemixDiagnosticsDefaults.enforce("x = 42\nneverShowFirstUseGuide = True"));
     }
 
     @Test
-    void anUnknownLocationIsSkipped(@TempDir Path tmp) {
+    void aFailedWriteDoesNotGivePermissionToStart(@TempDir Path tmp) throws Exception {
+        Path file = Files.writeString(tmp.resolve("blocked"), "keep");
+        assertEquals(RemixDiagnosticsDefaults.Outcome.SKIPPED, RemixDiagnosticsDefaults.apply(file, tmp).outcome());
+        assertEquals("keep", Files.readString(file));
         assertEquals(RemixDiagnosticsDefaults.Outcome.SKIPPED, RemixDiagnosticsDefaults.apply(null, tmp).outcome());
     }
 }

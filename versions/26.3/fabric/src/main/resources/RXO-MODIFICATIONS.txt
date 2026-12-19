@@ -49,13 +49,14 @@ Modified (each source file carries a "Modified for the RetireX Online (RXO)
   versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/NativeExtractor.java
       a thin jar installs the runtime through ThinRuntimeInstaller; before
       the runtime loads, RemixDiagnosticsDefaults writes NVIDIA's crash
-      reporting and usage tracking permissions as OFF when the player has not
-      chosen yet (a choice already made is never changed)
+      reporting and usage tracking permissions as OFF before each RTX start
+  versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/MinecraftClientRuntime.java
+      rxo.6: skip RTX if preferences cannot be verified or automation would grant consent
   versions/26.3/fabric/src/main/resources/fabric.mod.json
       name, description, contributors and contact say this is the unofficial
       RXO build, so its problems are not reported to NVIDIA
   project-state.json
-      mod version 0.1.1-rxo.5 and display name
+      mod version 0.1.1-rxo.6 and display name
       rxo.5: RxoKartCapture identifies verified kart layers. RemixCapturingConsumer
       grows their pooled vertex and part buffers on demand to preserve late wheel
       faces. RxoKartSheetTest checks overflow, reuse, and the ordinary limit.
@@ -99,8 +100,8 @@ Added (Copyright RetireX Online (RXO), Apache-2.0):
       %LOCALAPPDATA%\NVIDIA\RTXRemix\user_settings\<XXH3-64 of the game
       root>.conf and treats a missing key as "not allowed", but its First Use
       Guide shows a missing key as checked and saves it so when closed. On the
-      first launch this build writes both permissions as False, so nothing is
-      sent to NVIDIA unless the player turns it on (Permissions tab)
+      rxo.6 launch we set both to False, and neverShowFirstUseGuide to True.
+      Existing unrelated settings stay unchanged. Runtime controls remain available.
   renderer-core/src/com/nvidia/rtxremix/core/RxoOptionLimits.java
   renderer-core/test/com/nvidia/rtxremix/core/RxoOptionLimitsTest.java
   versions/26.3/minecraft/main/java/com/nvidia/rtxremix/minecraft/RxoOptionGuard.java

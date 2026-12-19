@@ -6,10 +6,9 @@
  * The NVIDIA runtime keeps both permissions in %LOCALAPPDATA%/NVIDIA/RTXRemix/user_settings/<hash>.conf, where
  * <hash> is XXH3_64bits of the UTF-8 canonical game root path, which for Minecraft is the folder of the java(w).exe
  * that loads d3d9.dll (dxvk-remix src/util/util_local_data.cpp, util_per_game_config.h, src/d3d9/d3d9_main.cpp).
- * With a key missing, the runtime treats the permission as not granted, but its First Use Guide shows both
- * checkboxes ticked and saves them as True when it closes (src/dxvk/imgui/dxvk_imgui_first_use_guide.cpp).
- * Writing both keys as False before the runtime starts makes the guide show them unticked, so nothing is uploaded
- * unless the player turns a permission on. A key the file already has is never changed: that is the player's choice.
+ * RXO applies the three preferences before loading the native library on each launch.
+ * Never use RTX_AUTOMATION_DISABLE_BLOCKING_DIALOG_BOXES to hide the guide: the native
+ * runtime treats that environment variable as automatic consent to send crash reports.
  */
 package com.nvidia.rtxremix.core;
 
@@ -18,9 +17,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.regex.Pattern;
+import java.util.regex.Matcher;
 
 public final class RemixDiagnosticsDefaults {
     private RemixDiagnosticsDefaults() {}
@@ -55,10 +53,36 @@ public final class RemixDiagnosticsDefaults {
         }
     }
 
-    /**
-     * Writes allowCrashReporting = False and allowUsageTracking = False into this game's settings file when they are
-     * missing. Never touches a key that is already there.
-     */
+    public static final String GUIDE_KEY = "neverShowFirstUseGuide";
+    private static final Pattern PREF = Pattern.compile("(?im)^[ \\t]*(" + CRASH_KEY + "|" + USAGE_KEY
+            + "|" + GUIDE_KEY + ")[ \\t]*=[^\\r\\n]*");
+
+    static String enforce(String input) {
+        String text = input.startsWith("\ufeff") ? input.substring(1) : input;
+        String nl = text.contains("\r\n") || text.isEmpty() ? "\r\n" : "\n";
+        String[] keys = { CRASH_KEY, USAGE_KEY, GUIDE_KEY };
+        boolean[] found = new boolean[keys.length];
+        StringBuilder out = new StringBuilder();
+        Matcher m = PREF.matcher(text);
+        while (m.find()) {
+            // Rewrite every occurrence: a later duplicate must not re-enable reporting.
+            for (int i = 0; i < keys.length; i++) {
+                if (keys[i].equalsIgnoreCase(m.group(1))) {
+                    found[i] = true;
+                    m.appendReplacement(out, keys[i] + (i == 2 ? " = True" : " = False"));
+                    break;
+                }
+            }
+        }
+        m.appendTail(out);
+        for (int i = 0; i < keys.length; i++) {
+            if (found[i]) continue;
+            if (!out.isEmpty() && out.charAt(out.length() - 1) != '\n') out.append(nl);
+            out.append(keys[i]).append(i == 2 ? " = True" : " = False").append(nl);
+        }
+        return out.toString();
+    }
+
     public static Result apply(Path localAppData, Path gameRoot) {
         if (localAppData == null || gameRoot == null) {
             return new Result(Outcome.SKIPPED, null, "LOCALAPPDATA or the game root is unknown");
@@ -66,31 +90,23 @@ public final class RemixDiagnosticsDefaults {
         Path dir = localAppData.resolve("NVIDIA").resolve("RTXRemix").resolve("user_settings");
         Path file = dir.resolve(fileNameFor(canonical(gameRoot)));
         try {
-            String text = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : "";
-            String newline = text.contains("\r\n") || text.isEmpty() ? "\r\n" : "\n";
-            List<String> missing = new ArrayList<>();
-            for (String key : new String[] {CRASH_KEY, USAGE_KEY}) {
-                if (!Pattern.compile("(?m)^\\s*" + key + "\\s*=").matcher(text).find()) {
-                    missing.add(key);
-                }
-            }
-            if (missing.isEmpty()) {
-                return new Result(Outcome.KEPT, file, "both permissions already set by the player");
-            }
-            StringBuilder out = new StringBuilder(text);
-            if (!text.isEmpty() && !text.endsWith("\n")) {
-                out.append(newline);
-            }
-            for (String key : missing) {
-                out.append(key).append(" = False").append(newline);
-            }
             Files.createDirectories(dir);
-            Path tmp = dir.resolve(file.getFileName() + ".rxo-tmp");
-            Files.writeString(tmp, out.toString(), StandardCharsets.UTF_8);
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            return new Result(Outcome.SEEDED, file, "set to False: " + String.join(", ", missing));
+            if (Files.isSymbolicLink(file)) return new Result(Outcome.SKIPPED, file, "linked preferences");
+            String old = Files.notExists(file) ? "" : Files.readString(file, StandardCharsets.UTF_8);
+            String next = enforce(old);
+            if (old.equals(next)) return new Result(Outcome.KEPT, file, "already off, guide hidden");
+            Path tmp = Files.createTempFile(dir, "rxo-", ".tmp");
+            try {
+                Files.writeString(tmp, next, StandardCharsets.UTF_8);
+                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } finally {
+                Files.deleteIfExists(tmp);
+            }
+            if (!Files.readString(file, StandardCharsets.UTF_8).equals(next))
+                return new Result(Outcome.SKIPPED, file, "preferences changed during startup");
+            return new Result(Outcome.SEEDED, file, "reports and tracking off, guide hidden");
         } catch (IOException | RuntimeException e) {
-            return new Result(Outcome.SKIPPED, file, "could not write: " + e);
+            return new Result(Outcome.SKIPPED, file, "could not verify local preferences: " + e.getClass().getSimpleName());
         }
     }
 }
