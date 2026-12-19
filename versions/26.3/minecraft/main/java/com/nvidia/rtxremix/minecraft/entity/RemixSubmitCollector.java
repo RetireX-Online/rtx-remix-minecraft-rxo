@@ -229,6 +229,7 @@ public abstract class RemixSubmitCollector implements SubmitNodeCollector {
         quadInstance.setLightCoords(lightCoords);
         quadInstance.setOverlayCoords(overlayCoords);
         PoseStack.Pose pose = poseStack.last();
+        RxoKartCapture.beginItem();
         for (BakedQuad quad : quads.all()) {
             BakedQuad.MaterialInfo material = quad.materialInfo();
             quadInstance.setColor(material.isTinted() ? layerColor(tintLayers, material.tintIndex()) : -1);

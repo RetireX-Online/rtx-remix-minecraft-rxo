@@ -16,6 +16,7 @@ final class AtlasLayerBudget {
 
     /** Largest emissive layer side uploaded for an atlas; larger atlases get a box-filtered emissive layer. */
     static final int EMISSIVE_MAX_DIM = 8192;
+    static final int ROUGHNESS_MAX_DIM = 4096;
     /** Largest spread (max - min) of an 8-bit layer still treated as one constant value. */
     static final int UNIFORM_TOLERANCE = 3;
 
@@ -46,6 +47,21 @@ final class AtlasLayerBudget {
             f *= 2;
         }
         return f;
+    }
+
+    /** Average in linear roughness space, after atlas gutters have been filled. */
+    static byte[] downscaleR8(byte[] src, int w, int h, int f) {
+        if (f == 1) return src;
+        int dw = (w + f - 1) / f;
+        byte[] dst = new byte[dw * ((h + f - 1) / f)];
+        int i = 0;
+        for (int y=0; y<h; y+=f) for (int x=0; x<w; x+=f) {
+            int x1=Math.min(w,x+f), y1=Math.min(h,y+f);
+            int sum=0, count=(x1-x)*(y1-y);
+            for (int r=y; r<y1; r++) for (int c=x; c<x1; c++) sum+=src[r*w+c]&255;
+            dst[i++]=(byte)((sum+count/2)/count);
+        }
+        return dst;
     }
 
     /** Box-filtered RGBA8 layer of size ceil(w/f) x ceil(h/f). */

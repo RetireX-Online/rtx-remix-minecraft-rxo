@@ -42,9 +42,11 @@ public abstract class ClientHandshakePresenceFabricMixin {
         at = @At("TAIL")
     )
     private void rtxremix$announcePresence(ClientboundLoginFinishedPacket packet, CallbackInfo ci) {
+        com.nvidia.rtxremix.minecraft.entity.RxoKartCapture.reset();
         RemixRenderer renderer = MinecraftRuntime.renderer();
         if (renderer != null && renderer.isInitialized()) {
-            connection.send(new ServerboundCustomPayloadPacket(RendererPresencePayload.INSTANCE));
+            connection.send(new ServerboundCustomPayloadPacket(Boolean.getBoolean("rxo.disableClientKarts")
+                ? new RendererPresencePayload(1) : RendererPresencePayload.INSTANCE));
         }
     }
 }

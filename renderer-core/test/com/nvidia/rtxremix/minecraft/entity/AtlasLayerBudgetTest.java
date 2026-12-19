@@ -11,6 +11,13 @@ import org.junit.jupiter.api.Test;
 
 class AtlasLayerBudgetTest {
     @Test
+    void roughnessBudgetAndUnsignedEdgeAverage() {
+        assertEquals(4, AtlasLayerBudget.downscaleFactor(16384,8192,AtlasLayerBudget.ROUGHNESS_MAX_DIM));
+        assertArrayEquals(new byte[]{(byte)128,(byte)255},
+            AtlasLayerBudget.downscaleR8(new byte[]{0,-1,-1,0,-1,-1},3,2,2));
+    }
+
+    @Test
     void theRxoSidecarRoughnessLayerIsOneValue() {
         // Unwritten texels keep the 180 default; the pack's sidecars write 179 (LabPBR smoothness 41).
         byte[] layer = new byte[64 * 64];

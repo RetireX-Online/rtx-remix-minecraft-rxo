@@ -77,10 +77,11 @@ public final class FabricContent {
 
         PayloadTypeRegistry.serverboundPlay().register(
                 CopperBeaconUpdatePayload.ID, CopperBeaconUpdatePayload.PACKET_CODEC);
-        // RXO build: rtx-remix-renderer:presence (see RendererPresencePayload): sent once in the
-        // configuration phase (ClientHandshakePresenceFabricMixin), and the type of the play-phase
-        // receiver RtxRemixMod registers so the client also lists it in minecraft:register.
+        // Advertise the renderer in configuration, then confirm verified assets in play.
+        // RtxRemixMod also registers a receiver so Fabric lists this channel at join.
         PayloadTypeRegistry.serverboundConfiguration().register(
+                RendererPresencePayload.ID, RendererPresencePayload.PACKET_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(
                 RendererPresencePayload.ID, RendererPresencePayload.PACKET_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(
                 RendererPresencePayload.ID, RendererPresencePayload.PACKET_CODEC);

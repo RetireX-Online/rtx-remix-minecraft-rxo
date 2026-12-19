@@ -20,17 +20,18 @@ import net.minecraft.resources.Identifier;
  * albedo, so a server that encodes data in shader inputs or tints can send such a client
  * plain geometry instead, and an extra pack of LabPBR sidecars. The server needs to know
  * before it offers its packs, which happens before the play phase, so the client sends the
- * payload once, in the configuration phase, right after its brand (the configuration phase
+ * version in the configuration phase, right after its brand (the configuration phase
  * of a server built on a protocol library is often over before the server could ask).
  * Servers that do not know the channel drop it, as they drop any unknown payload.
  *
  * <p>The client also registers a play-phase receiver for the same channel, so it is listed
- * in the {@code minecraft:register} Fabric sends at join; nothing is sent to it.
+ * in the {@code minecraft:register} Fabric sends at join. Once verified resources are
+ * mounted, the client sends readiness flags (2 for karts, 3 with clips) in play.
  */
 public record RendererPresencePayload(int version) implements CustomPacketPayload {
 
     /** 1: plain geometry is drawn path traced; {@code _s} sidecars give emission. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2; // R8 atlas budget + kart-v2 decoder. Play confirms mounted sheets separately.
 
     public static final RendererPresencePayload INSTANCE = new RendererPresencePayload(VERSION);
 

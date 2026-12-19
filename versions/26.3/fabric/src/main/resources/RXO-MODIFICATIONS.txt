@@ -55,7 +55,10 @@ Modified (each source file carries a "Modified for the RetireX Online (RXO)
       name, description, contributors and contact say this is the unofficial
       RXO build, so its problems are not reported to NVIDIA
   project-state.json
-      mod version 0.1.1-rxo.3 and display name
+      mod version 0.1.1-rxo.5 and display name
+      rxo.5: RxoKartCapture identifies verified kart layers. RemixCapturingConsumer
+      grows their pooled vertex and part buffers on demand to preserve late wheel
+      faces. RxoKartSheetTest checks overflow, reuse, and the ordinary limit.
   versions/26.3/fabric/build.gradle
       applies packaging/rxo-thin.gradle
   README.md
@@ -71,6 +74,13 @@ Added (Copyright RetireX Online (RXO), Apache-2.0):
       renderer started sends the custom payload rtx-remix-renderer:presence
       carrying one VarInt (a protocol version, nothing else), so a server can
       tell it renders with Remix; servers that do not know the channel ignore it
+      Updated by RXO for rxo.4 (Apache-2.0), Fabric Loader 0.20.1 or later:
+      KartReadyFabricMixin and FabricContent additionally send a play-phase
+      readiness VarInt after validation (2 for karts, 3 with animation clips).
+      RxoKartSheet, RxoKartCapture, RxoClip, rxo-clips-v1.txt, RxoKartSheetTest,
+      RemixCapturingConsumer and RemixSubmitCollector decode client animation
+      data from verified assets. AtlasLayerBudget and RemixEntitySubmitter
+      budget roughness maps on large item atlases.
   renderer-core/src/com/nvidia/rtxremix/core/ThinRuntimeSource.java
   renderer-core/src/com/nvidia/rtxremix/core/ThinRuntimeInstaller.java
   renderer-core/test/com/nvidia/rtxremix/core/ThinRuntimeInstallerTest.java

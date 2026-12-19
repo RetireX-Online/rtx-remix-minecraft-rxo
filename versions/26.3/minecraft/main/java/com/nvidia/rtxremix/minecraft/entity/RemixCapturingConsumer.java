@@ -48,11 +48,16 @@ import net.minecraft.resources.Identifier;
 public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeometry {
 
     /**
-     * Maximum vertices per consumer. Minecraft entities rarely exceed ~1500 vertices; the
+     * Default vertices per consumer. Minecraft entities rarely exceed ~1500 vertices; the
      * ceiling is set by glowing sign text, whose eight outline copies of four full lines
      * on both faces approach 4000.
      */
     static final int MAX_VERTICES = CapturedEntityGeometry.MAX_VERTICES;
+    // RXO 26.3: the complete 14-kart set needs up to 7,576 vertices per item.
+    static final int RXO_VERTICES = 8192;
+    private boolean rxoKartLayer;
+    private static final boolean TRACE_KARTS = Boolean.getBoolean("rxo.traceKartLayers");
+    private static int largestKart;
 
     private Identifier textureId;
     private EntityTopology topology = EntityTopology.QUADS;
@@ -75,24 +80,24 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
 
     // ---- Struct-of-arrays vertex storage (pre-allocated, zero GC) ----
     private int vertexCount = 0;
-    private final float[] px = new float[MAX_VERTICES];
-    private final float[] py = new float[MAX_VERTICES];
-    private final float[] pz = new float[MAX_VERTICES];
-    private final float[] nx = new float[MAX_VERTICES];
-    private final float[] ny = new float[MAX_VERTICES];
-    private final float[] nz = new float[MAX_VERTICES];
-    private final float[] tu = new float[MAX_VERTICES];
-    private final float[] tv = new float[MAX_VERTICES];
+    private float[] px = new float[MAX_VERTICES];
+    private float[] py = new float[MAX_VERTICES];
+    private float[] pz = new float[MAX_VERTICES];
+    private float[] nx = new float[MAX_VERTICES];
+    private float[] ny = new float[MAX_VERTICES];
+    private float[] nz = new float[MAX_VERTICES];
+    private float[] tu = new float[MAX_VERTICES];
+    private float[] tv = new float[MAX_VERTICES];
     /**
      * Packed ARGB (0xAARRGGBB). Remix reads {@code HardcodedVertex.color} as
      * {@code VK_FORMAT_B8G8R8A8_UNORM} from a little-endian buffer, so any other
      * channel order reaches the renderer with red and blue swapped.
      */
-    private final int[] colors = new int[MAX_VERTICES];
-    private final int[] boneIndices = new int[MAX_VERTICES];
-    private final int[] texcoordBoundsMin = new int[MAX_VERTICES];
-    private final int[] texcoordBoundsMax = new int[MAX_VERTICES];
-    private final boolean[] generatedNormals = new boolean[MAX_VERTICES];
+    private int[] colors = new int[MAX_VERTICES];
+    private int[] boneIndices = new int[MAX_VERTICES];
+    private int[] texcoordBoundsMin = new int[MAX_VERTICES];
+    private int[] texcoordBoundsMax = new int[MAX_VERTICES];
+    private boolean[] generatedNormals = new boolean[MAX_VERTICES];
 
     // ---- Per-vertex accumulation state ----
     private float vx, vy, vz;
@@ -156,10 +161,10 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     private BakedQuadStaticGeometryCache pendingBakedQuadCache;
     private int[] pendingBakedQuadVertexData;
 
-    private final int[] partStart = new int[MAX_PARTS];
-    private final int[] partVertexCount = new int[MAX_PARTS];
-    private final int[] partBone = new int[MAX_PARTS];
-    private final long[] partHash = new long[MAX_PARTS];
+    private int[] partStart = new int[MAX_PARTS];
+    private int[] partVertexCount = new int[MAX_PARTS];
+    private int[] partBone = new int[MAX_PARTS];
+    private long[] partHash = new long[MAX_PARTS];
     private int parts = 0;
     private boolean partOpen = false;
     // Four independent lanes, assigned by vertex-within-quad, so folding a quad
@@ -168,22 +173,22 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     private int layerIndex = 0;
     // Tagged onto each part so submit can key by cuboid identity. Null for
     // parts that came from baked quads or direct matrix vertices.
-    private final ModelPart.Polygon[][] partSides = new ModelPart.Polygon[MAX_PARTS][];
+    private ModelPart.Polygon[][] partSides = new ModelPart.Polygon[MAX_PARTS][];
     /**
      * The atlas sprite each cuboid part was painted with; null for a cuboid drawn
      * without {@code SpriteTexturedVertexConsumer} and for every non-cuboid part.
      * Keyed alongside {@code partSides}: one cuboid is baked once and painted with
      * many sprites, and the rebuilt mesh bakes the sprite's UV rectangle.
      */
-    private final TextureAtlasSprite[] partSprite = new TextureAtlasSprite[MAX_PARTS];
-    private final int[] partTint = new int[MAX_PARTS];
+    private TextureAtlasSprite[] partSprite = new TextureAtlasSprite[MAX_PARTS];
+    private int[] partTint = new int[MAX_PARTS];
     /**
      * The terrain layer of the block item each part came from, or
      * {@link EntityRenderContext#NO_BLOCK_ITEM}; see {@link EntityRenderContext#getBlockItemLayer}.
      * Per part rather than per layer because two items rendered into one layer,
      * a held pane of glass and a held torch, must not share the answer.
      */
-    private final int[] partBlockItemLayer = new int[MAX_PARTS];
+    private int[] partBlockItemLayer = new int[MAX_PARTS];
     /**
      * The first vertex of a full item-card face in each part, or {@link #NO_VERTICES}.
      * A full face survives only when its sprite is too busy to rebuild, see
@@ -191,7 +196,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
      * than the geometry, so the shell offset may thicken such a part but must not move
      * it in its plane; see {@link RemixEntitySubmitter#shellOffsets}.
      */
-    private final int[] partCardFace = new int[MAX_PARTS];
+    private int[] partCardFace = new int[MAX_PARTS];
     /**
      * Whether closing quads and strip runs are recorded as rigid parts. Every
      * provider-owned consumer records; the submitter's rebuild scratch only needs
@@ -413,11 +418,53 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     public void finishOpenVertex() {
         flushOpenVertex();
         closeOpenPart();
+        if (TRACE_KARTS && rxoKartLayer && vertexCount > largestKart) {
+            largestKart = vertexCount;
+            System.getLogger("RXO").log(System.Logger.Level.INFO,
+                "Kart layer vertices=" + vertexCount + " parts=" + parts);
+        }
+    }
+
+    void markKartLayer() { rxoKartLayer = true; }
+    boolean isKartLayer() { return rxoKartLayer; }
+
+    // Grow only at the first overflowing vertex of a verified RXO kart. Keep the
+    // pooled arrays but reset eligibility on clear, including for text layers.
+    private boolean canAppend() {
+        if (vertexCount < MAX_VERTICES) return true;
+        if (!rxoKartLayer || vertexCount >= RXO_VERTICES) return false;
+        if (px.length == MAX_VERTICES) growKartLayer();
+        return true;
+    }
+
+    private void growKartLayer() {
+        px = Arrays.copyOf(px, RXO_VERTICES);
+        py = Arrays.copyOf(py, RXO_VERTICES);
+        pz = Arrays.copyOf(pz, RXO_VERTICES);
+        nx = Arrays.copyOf(nx, RXO_VERTICES);
+        ny = Arrays.copyOf(ny, RXO_VERTICES);
+        nz = Arrays.copyOf(nz, RXO_VERTICES);
+        tu = Arrays.copyOf(tu, RXO_VERTICES);
+        tv = Arrays.copyOf(tv, RXO_VERTICES);
+        colors = Arrays.copyOf(colors, RXO_VERTICES);
+        boneIndices = Arrays.copyOf(boneIndices, RXO_VERTICES);
+        texcoordBoundsMin = Arrays.copyOf(texcoordBoundsMin, RXO_VERTICES);
+        texcoordBoundsMax = Arrays.copyOf(texcoordBoundsMax, RXO_VERTICES);
+        generatedNormals = Arrays.copyOf(generatedNormals, RXO_VERTICES);
+        partStart = Arrays.copyOf(partStart, RXO_VERTICES / 4);
+        partVertexCount = Arrays.copyOf(partVertexCount, RXO_VERTICES / 4);
+        partBone = Arrays.copyOf(partBone, RXO_VERTICES / 4);
+        partHash = Arrays.copyOf(partHash, RXO_VERTICES / 4);
+        partSides = Arrays.copyOf(partSides, RXO_VERTICES / 4);
+        partSprite = Arrays.copyOf(partSprite, RXO_VERTICES / 4);
+        partTint = Arrays.copyOf(partTint, RXO_VERTICES / 4);
+        partBlockItemLayer = Arrays.copyOf(partBlockItemLayer, RXO_VERTICES / 4);
+        partCardFace = Arrays.copyOf(partCardFace, RXO_VERTICES / 4);
     }
 
     private void finalizeVertex() {
         if (!vertexOpen) return;
-        if (vertexCount >= MAX_VERTICES) {
+        if (!canAppend()) {
             resetOpenVertexState();
             return;
         }
@@ -752,7 +799,6 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     public void putBakedQuad(PoseStack.Pose matrixEntry, BakedQuad quad, QuadInstance instance) {
         // The pose is fixed for the whole quad, so resolve the pivot once here
         // rather than per vertex below.
-        int quadBoneIndex = detectBoneChange(matrixEntry.pose());
 
         // Since 26.x a BakedQuad is a record; the rest of this path reads the packed
         // 1.21 layout, which is rebuilt here into a per-consumer scratch array.
@@ -764,6 +810,11 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             boundsMin = HardcodedVertex.packHalf2x16(sprite.getU0(), sprite.getV0());
             boundsMax = HardcodedVertex.packHalf2x16(sprite.getU1(), sprite.getV1());
         }
+        if (RxoKartCapture.capture(this, matrixEntry.pose(), quad, instance.getColor(0), sprite, boundsMin, boundsMax)) {
+            lastPoseValid = false;
+            return;
+        }
+        int quadBoneIndex = detectBoneChange(matrixEntry.pose());
 
         // Per-face normal from the quad's own geometry. Since 26.x a BakedQuad keeps no
         // normal, only direction(), the nearest axis FaceBakery picked; a rotated element
@@ -1055,7 +1106,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
                                         int boundsMin, int boundsMax,
                                         int boneIndex) {
         flushOpenVertex();
-        if (vertexCount >= MAX_VERTICES) return;
+        if (!canAppend()) return;
 
         int i = vertexCount++;
         // boneIndex is resolved once per cuboid or quad by the caller, not
@@ -1101,7 +1152,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             partVertexCount[parts] += 4;
         } else {
             closeOpenPart();
-            if (parts >= MAX_PARTS) return;
+            if (parts >= partStart.length) return;
             partStart[parts] = start;
             partVertexCount[parts] = 4;
             partBone[parts] = bone;
@@ -1134,7 +1185,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
         }
 
         closeOpenPart();
-        if (parts >= MAX_PARTS) return;
+        if (parts >= partStart.length) return;
         partStart[parts] = lastVertexIndex;
         partVertexCount[parts] = 1;
         partBone[parts] = bone;
@@ -1291,7 +1342,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     public void acceptCuboid(ModelPart.Polygon[] sides, int color, Matrix4f pose, TextureAtlasSprite sprite) {
         int boneIndex = beginCuboid(pose);
         closeOpenPart();
-        if (parts >= MAX_PARTS) return;
+        if (parts >= partStart.length) return;
         partStart[parts] = NO_VERTICES;
         partVertexCount[parts] = sides.length * VERTICES_PER_QUAD;
         partBone[parts] = boneIndex;
@@ -1318,7 +1369,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
      */
     public void replayCuboidPart(ModelPart.Polygon[] sides, int color, int boneIndex, TextureAtlasSprite sprite) {
         closeOpenPart();
-        if (parts >= MAX_PARTS) return;
+        if (parts >= partStart.length) return;
         partStart[parts] = NO_VERTICES;
         partVertexCount[parts] = sides.length * VERTICES_PER_QUAD;
         partBone[parts] = boneIndex;
@@ -1471,8 +1522,9 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
         // [0, parts] covers every slot that can hold one and clearing past it
         // costs barriered stores for nothing. The fill is a GC aid, not keying
         // correctness.
-        Arrays.fill(partSides, 0, Math.min(parts + 1, MAX_PARTS), null);
-        Arrays.fill(partSprite, 0, Math.min(parts + 1, MAX_PARTS), null);
+        Arrays.fill(partSides, 0, Math.min(parts + 1, partSides.length), null);
+        Arrays.fill(partSprite, 0, Math.min(parts + 1, partSprite.length), null);
+        rxoKartLayer = false;
         pendingBakedQuadStart = NO_VERTICES;
         pendingBakedQuadCache = null;
         pendingBakedQuadVertexData = null;

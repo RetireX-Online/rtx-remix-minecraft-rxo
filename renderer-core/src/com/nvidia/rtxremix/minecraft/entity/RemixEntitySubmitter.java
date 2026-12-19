@@ -2572,7 +2572,9 @@ public class RemixEntitySubmitter {
                 if (roughValue >= 0) {
                     textures.roughnessConstant = roughValue / 255f;
                 } else {
-                    textures.roughness = uploadAndOwn(textures, name + "_r", roughData, w, h,
+                    int f = AtlasLayerBudget.downscaleFactor(w, h, AtlasLayerBudget.ROUGHNESS_MAX_DIM);
+                    textures.roughness = uploadAndOwn(textures, name + "_r", AtlasLayerBudget.downscaleR8(roughData,w,h,f),
+                            (w+f-1)/f, (h+f-1)/f,
                             TextureFormat.R8_UNORM, TexturePurpose.DATA);
                 }
                 int metalValue = AtlasLayerBudget.nearUniformValue(metalData, AtlasLayerBudget.UNIFORM_TOLERANCE);

@@ -107,7 +107,7 @@ class FabricLoaderResourcesTest {
                 .getAsJsonObject();
 
         assertEquals(
-                Set.of("ClientHandshakePresenceFabricMixin", "WindowFabricMixin"),
+                Set.of("ClientHandshakePresenceFabricMixin", "KartReadyFabricMixin", "WindowFabricMixin"),
                 strings(config.getAsJsonArray("client")));
         assertEquals(
                 Set.of("CopperBeaconBlockEntityFabricMixin"),

@@ -8,7 +8,7 @@
   "mod": {
     "id": "rtx-remix-renderer",
     "group": "com.nvidia.rtxremix",
-    "version": "0.1.1-rxo.3",
+    "version": "0.1.1-rxo.5",
     "displayName": "RTX Remix for Minecraft (RetireX unofficial 26.3 build)"
   },
   "versions": {
