@@ -20,6 +20,35 @@ class RxoItemMeshesTest {
         assertFalse(RxoItemMeshes.sideGust(Identifier.fromNamespaceAndPath("rxo", base + "speed_pressure_cap")));
     }
 
+    @Test void pressureRingKeepsItsScaleAndLeavesTheAtlasEdgeOnEitherFace() {
+        String path = "item/fx/attached/kart_speed_pressure_cap";
+        assertTrue(RxoItemMeshes.pressureCap(Identifier.fromNamespaceAndPath("rxo", path), 128, 64));
+        assertFalse(RxoItemMeshes.pressureCap(Identifier.fromNamespaceAndPath("rxo", path), 64, 64));
+        assertFalse(RxoItemMeshes.pressureCap(Identifier.fromNamespaceAndPath("other", path), 128, 64));
+        assertFalse(RxoItemMeshes.pressureCap(Identifier.fromNamespaceAndPath("rxo", path + "_other"), 128, 64));
+        for (boolean back : new boolean[]{false, true}) {
+            int[] data = new int[32];
+            for (int v = 0; v < 4; v++) {
+                int i = v * 8;
+                float x = v & 1, y = v >> 1;
+                data[i] = Float.floatToIntBits(x);
+                data[i + 1] = Float.floatToIntBits(y);
+                data[i + 2] = Float.floatToIntBits(.5f);
+                data[i + 4] = Float.floatToIntBits(.375f + (back ? 1 - x : x) * .125f);
+                data[i + 5] = Float.floatToIntBits(.25f + (1 - y) * .0625f);
+            }
+            RxoItemMeshes.trimPressureBorder(data, .375f, .25f, .5f, .3125f);
+            for (int i = 0; i < 32; i += 8) {
+                float x = Float.intBitsToFloat(data[i]), y = Float.intBitsToFloat(data[i + 1]);
+                assertEquals(.5f, Float.intBitsToFloat(data[i + 2]));
+                assertEquals(4f, Math.min(x, 1 - x) * 128);
+                assertEquals(4f, Math.min(y, 1 - y) * 64);
+                assertEquals(.375f + (back ? 1 - x : x) * .125f, Float.intBitsToFloat(data[i + 4]));
+                assertEquals(.25f + (1 - y) * .0625f, Float.intBitsToFloat(data[i + 5]));
+            }
+        }
+    }
+
     private static void emit(RemixCapturingConsumer c, int offset, int count, int bone) {
         for (int i = offset; i < offset + count; i++) {
             c.acceptModelSpaceVertex(i * 0.5f, -i, 2, 0xff009900 + i, (i & 1) * .5f, (i & 2) * .25f,

@@ -39,6 +39,29 @@ final class RxoItemMeshes {
         };
     }
 
+    static boolean pressureCap(Identifier id, int width, int height) {
+        return width == 128 && height == 64 && id.getNamespace().equals("rxo")
+                && id.getPath().equals("item/fx/attached/kart_speed_pressure_cap");
+    }
+
+    // All eight cap frames have at least four transparent texels around the art.
+    // Clip both sides of the panel in model space AND atlas space. Moving the UVs
+    // alone would enlarge the ring. Never modify the baked quad or shared sprite.
+    static void trimPressureBorder(int[] data, float u0, float v0, float u1, float v1) {
+        final float sx = 120f / 128f, sy = 56f / 64f;
+        float midU = (u0 + u1) * .5f, midV = (v0 + v1) * .5f;
+        for (int i = 0; i < 32; i += 8) {
+            data[i] = inset(data[i], .5f, sx);
+            data[i + 1] = inset(data[i + 1], .5f, sy);
+            data[i + 4] = inset(data[i + 4], midU, sx);
+            data[i + 5] = inset(data[i + 5], midV, sy);
+        }
+    }
+
+    private static int inset(int bits, float centre, float scale) {
+        return Float.floatToRawIntBits(centre + (Float.intBitsToFloat(bits) - centre) * scale);
+    }
+
     static boolean submit(RemixVertexConsumerProvider provider, PoseStack.Pose pose, ItemDisplayContext context,
                           List<BakedQuad> list, int[] colors, QuadInstance instance) {
         int size = list.size();

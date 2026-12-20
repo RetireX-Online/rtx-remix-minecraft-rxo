@@ -123,3 +123,6 @@ Added (Copyright RetireX Online (RXO), Apache-2.0):
 rxo.7 (RetireX Online): RxoItemMeshes, RxoKartCapture, RemixSubmitCollector and
 RemixCapturingConsumer reuse model-space vertices and static hashes, recompute poses
 at draw time and omit two edge-on speed gust billboards for RXO RTX displays.
+
+rxo.7 hotfix (RetireX Online): clip the empty border of the animated RXO boost
+pressure cap in model and atlas space to avoid a stray edge and shadow.

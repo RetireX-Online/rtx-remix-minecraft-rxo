@@ -814,6 +814,10 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             return;
         }
         int[] vd = packVertexData(quad);
+        if (sprite != null && RxoItemMeshes.pressureCap(sprite.contents().name(),
+                sprite.contents().width(), sprite.contents().height())) {
+            RxoItemMeshes.trimPressureBorder(vd, sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1());
+        }
         int quadBoneIndex = bakingBody ? 0 : detectBoneChange(matrixEntry.pose());
 
         // Per-face normal from the quad's own geometry. Since 26.x a BakedQuad keeps no
