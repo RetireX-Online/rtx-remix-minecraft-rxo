@@ -30,8 +30,8 @@
 
 ## 받을 파일
 
-1. **RXO 모드**: `rxo-rtx-remix-0.1.1-rxo.6-mc26.3-fabric-win64.jar`
-   - 받는 곳: https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/tag/v0.1.1-rxo.6
+1. **RXO 모드**: `rxo-rtx-remix-0.1.1-rxo.7-mc26.3-fabric-win64.jar`
+   - 받는 곳: https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/tag/v0.1.1-rxo.7
    - 같은 곳의 `SHA256SUMS.txt`로 파일이 온전한지 확인할 수 있습니다.
 2. **NVIDIA 공식 파일**: `rtx-remix-renderer-0.1.1-202611060211-7d2ba9f.jar`
    - 받는 곳: https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases/tag/v0.1.1
@@ -67,7 +67,7 @@
 ### 3단계. 모드 넣기
 
 1. 런처 **설치 설정 → Fabric 프로필 → 편집 → 게임 디렉터리**에서 RTX 전용 폴더를 지정하고 저장합니다. 기존 프로필을 쓴다면 구버전 RXO 모드를 먼저 빼세요.
-2. 그 폴더의 `mods`에 **26.3용 Fabric API**와 **`rxo-rtx-remix-0.1.1-rxo.6-mc26.3-fabric-win64.jar`** 두 파일을 넣습니다.
+2. 그 폴더의 `mods`에 **26.3용 Fabric API**와 **`rxo-rtx-remix-0.1.1-rxo.7-mc26.3-fabric-win64.jar`** 두 파일을 넣습니다.
 3. NVIDIA 원본은 다운로드 폴더 또는 게임 폴더의 `rtx-remix-official`에 둡니다. Iris와 Sodium은 별도 프로필에서 사용하세요.
 
 ### 4단계: 메모리 설정
@@ -108,7 +108,7 @@
 
 ### 6단계. 첫 실행과 개인정보 설정
 
-rxo.6은 **RTX를 시작할 때마다** 기존 설정을 포함해 아래 세 항목을 적용합니다. 첫 사용 안내창을 직접 넘길 필요가 없습니다.
+rxo.7은 **RTX를 시작할 때마다** 기존 설정을 포함해 아래 세 항목을 적용합니다. 첫 사용 안내창을 직접 넘길 필요가 없습니다.
 
 | Remix 설정 | 적용값 |
 | --- | --- |

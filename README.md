@@ -1,22 +1,22 @@
 # RetireX Online | RTX Remix for Minecraft Java 26.3
 
-**[rxo.6 JAR 다운로드 / Download](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/download/v0.1.1-rxo.6/rxo-rtx-remix-0.1.1-rxo.6-mc26.3-fabric-win64.jar)** · [설치 안내](docs/rxo/INSTALL.ko.md) · [Installation](docs/rxo/INSTALL.en.md) · [SHA-256 & notes](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/tag/v0.1.1-rxo.6)
+**[rxo.7 JAR 다운로드 / Download](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/download/v0.1.1-rxo.7/rxo-rtx-remix-0.1.1-rxo.7-mc26.3-fabric-win64.jar)** · [설치 안내](docs/rxo/INSTALL.ko.md) · [Installation](docs/rxo/INSTALL.en.md) · [SHA-256 & notes](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/tag/v0.1.1-rxo.7)
 
 리타온라인에서 카트와 지원 애니메이션을 클라이언트로 그리는 비공식 Fabric 모드입니다. Windows x64와 GeForce RTX 환경에서 사용하세요. 서버에 접속하는 것만으로는 설치되지 않습니다.
 
 | 위치 / Location | 파일 / Files |
 | --- | --- |
 | 전용 게임 폴더 / Separate game directory | Minecraft Java 26.3, Java 25, Fabric Loader 0.20.1+ |
-| `mods/` | [Fabric API 0.165.0+26.3](https://modrinth.com/mod/fabric-api) + `rxo-rtx-remix-0.1.1-rxo.6-mc26.3-fabric-win64.jar` |
+| `mods/` | [Fabric API 0.165.0+26.3](https://modrinth.com/mod/fabric-api) + `rxo-rtx-remix-0.1.1-rxo.7-mc26.3-fabric-win64.jar` |
 | `rtx-remix-official/` | [NVIDIA v0.1.1](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases/tag/v0.1.1) · `rtx-remix-renderer-0.1.1-202611060211-7d2ba9f.jar` |
 
-**NVIDIA 원본은 `mods` 밖에 두세요.** 다운로드 폴더에 그대로 둬도 됩니다. 같은 프로필의 구버전 RXO 모드는 먼저 빼 주세요. Iris와 Sodium은 별도 프로필에서 사용하세요. rxo.6은 RTX를 시작할 때마다 충돌 보고와 사용량 전송을 끄고 첫 사용 안내창을 숨깁니다. 같은 Java 설치를 쓰는 다른 Remix 프로필에도 이 설정이 적용될 수 있습니다.
+**NVIDIA 원본은 `mods` 밖에 두세요.** 다운로드 폴더에 그대로 둬도 됩니다. 같은 프로필의 구버전 RXO 모드는 먼저 빼 주세요. Iris와 Sodium은 별도 프로필에서 사용하세요. rxo.7은 RTX를 시작할 때마다 충돌 보고와 사용량 전송을 끄고 첫 사용 안내창을 숨깁니다. 같은 Java 설치를 쓰는 다른 Remix 프로필에도 이 설정이 적용될 수 있습니다.
 
 ## For players
 
 Use a separate Fabric profile on Windows x64. Put only Fabric API and RXO in `mods`. Download the official NVIDIA file separately and leave it in Downloads or place it in `rtx-remix-official`. The RXO JAR verifies the runtime files locally before copying them. Keep Iris and Sodium in another profile.
 
-At each RTX startup, rxo.6 disables Remix crash reporting and usage tracking and hides the first-use guide. These settings can affect other Remix profiles using the same Java installation. Error and installation dialogs may still appear. See the [privacy and setup instructions](docs/rxo/INSTALL.en.md).
+At each RTX startup, rxo.7 disables Remix crash reporting and usage tracking and hides the first-use guide. These settings can affect other Remix profiles using the same Java installation. Error and installation dialogs may still appear. See the [privacy and setup instructions](docs/rxo/INSTALL.en.md).
 
 [동작 확인](docs/rxo/TESTING.ko.md) · [Checks](docs/rxo/TESTING.en.md) · [Report an issue to RXO](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/issues)
 

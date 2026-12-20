@@ -802,7 +802,6 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
 
         // Since 26.x a BakedQuad is a record; the rest of this path reads the packed
         // 1.21 layout, which is rebuilt here into a per-consumer scratch array.
-        int[] vd = packVertexData(quad);
         TextureAtlasSprite sprite = quad.materialInfo().sprite();
         int boundsMin = 0;
         int boundsMax = 0;
@@ -814,7 +813,8 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             lastPoseValid = false;
             return;
         }
-        int quadBoneIndex = detectBoneChange(matrixEntry.pose());
+        int[] vd = packVertexData(quad);
+        int quadBoneIndex = bakingBody ? 0 : detectBoneChange(matrixEntry.pose());
 
         // Per-face normal from the quad's own geometry. Since 26.x a BakedQuad keeps no
         // normal, only direction(), the nearest axis FaceBakery picked; a rotated element
@@ -860,6 +860,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             quadColors[v] = applyEntityOverlay(instance.getColor(v), instance.overlayCoords());
         }
         boolean cardFace = isFullCardFace(vd, quad.direction());
+        if (bakingBody && cardFace) { unsupportedCard = true; return; }
         int[] rects = cardFace
                 && EntityRenderContext.get().getBlockItemLayer() != BlockTextureManager.L_GLASS
                 ? cardFaceRects(sprite)
@@ -1125,6 +1126,71 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     }
 
 
+    // RXO: immutable model-space geometry only. Bones and contiguous part boundaries
+    // are resolved again for each submission, including the first frame after a reload.
+    private boolean bakingBody, unsupportedCard;
+
+    void beginBake() {
+        clear();
+        markKartLayer();
+        bakingBody = true;
+        unsupportedCard = false;
+    }
+
+    boolean canReplay(int count) {
+        return topology == EntityTopology.QUADS && !transientGeometry && !vertexOpen
+                && (vertexCount & 3) == 0 && vertexCount + count <= RXO_VERTICES;
+    }
+
+    static final class Mesh {
+        private final float[] x, y, z, u, v, normalX, normalY, normalZ;
+        private final int[] argb, lo, hi;
+        private final long[] hashes;
+
+        Mesh(RemixCapturingConsumer c) {
+            int n = c.vertexCount;
+            x = Arrays.copyOf(c.px, n); y = Arrays.copyOf(c.py, n); z = Arrays.copyOf(c.pz, n);
+            u = Arrays.copyOf(c.tu, n); v = Arrays.copyOf(c.tv, n);
+            normalX = Arrays.copyOf(c.nx, n); normalY = Arrays.copyOf(c.ny, n); normalZ = Arrays.copyOf(c.nz, n);
+            argb = Arrays.copyOf(c.colors, n);
+            lo = Arrays.copyOf(c.texcoordBoundsMin, n); hi = Arrays.copyOf(c.texcoordBoundsMax, n);
+            hashes = new long[n / 4];
+            for (int i = 0; i < hashes.length; i++) hashes[i] = c.computeStaticQuadHash(i * 4);
+        }
+    }
+
+    Mesh finishBake() {
+        bakingBody = false;
+        return unsupportedCard ? null : new Mesh(this);
+    }
+
+    void endCarrier() { lastPoseValid = false; }
+    int bodyBone(Matrix4f root) { return detectBoneChange(root); }
+
+    void replay(Mesh m, int offset, int n, int bone) {
+        int dest = vertexCount;
+        int end = dest + n;
+        if (end > px.length) growKartLayer();
+        System.arraycopy(m.x, offset, px, dest, n);
+        System.arraycopy(m.y, offset, py, dest, n);
+        System.arraycopy(m.z, offset, pz, dest, n);
+        System.arraycopy(m.u, offset, tu, dest, n);
+        System.arraycopy(m.v, offset, tv, dest, n);
+        System.arraycopy(m.normalX, offset, nx, dest, n);
+        System.arraycopy(m.normalY, offset, ny, dest, n);
+        System.arraycopy(m.normalZ, offset, nz, dest, n);
+        System.arraycopy(m.argb, offset, colors, dest, n);
+        System.arraycopy(m.lo, offset, texcoordBoundsMin, dest, n);
+        System.arraycopy(m.hi, offset, texcoordBoundsMax, dest, n);
+        Arrays.fill(boneIndices, dest, end, bone);
+        Arrays.fill(generatedNormals, dest, end, false);
+        vertexCount = end;
+        if (recordParts) {
+            int face = offset / 4;
+            for (int i = dest; i < end; i += 4) closeQuadIfReady(i + 3, true, m.hashes[face++]);
+        }
+    }
+
     /**
      * Closes the quad ending at {@code lastVertexIndex} into a rigid part record.
      *
@@ -1136,6 +1202,10 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
      * rigid part, so it ends the open run and is dropped.
      */
     private void closeQuadIfReady(int lastVertexIndex) {
+        closeQuadIfReady(lastVertexIndex, false, 0L);
+    }
+
+    private void closeQuadIfReady(int lastVertexIndex, boolean cached, long hash) {
         if (!recordParts || (lastVertexIndex & 3) != 3) return;
 
         int start = lastVertexIndex - 3;
@@ -1163,7 +1233,8 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             lane0 = FNV_OFFSET; lane1 = FNV_OFFSET; lane2 = FNV_OFFSET; lane3 = FNV_OFFSET;
             partOpen = true;
         }
-        foldQuad(start);
+        if (cached) foldColors(start, hash);
+        else foldQuad(start);
     }
 
     /**
@@ -1225,6 +1296,10 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             }
         }
 
+        foldColors(start, staticHash);
+    }
+
+    private void foldColors(int start, long staticHash) {
         lane0 = fold(fold(lane0, staticHash ^ QUAD_SLOT_0), colors[start]);
         lane1 = fold(fold(lane1, staticHash ^ QUAD_SLOT_1), colors[start + 1]);
         lane2 = fold(fold(lane2, staticHash ^ QUAD_SLOT_2), colors[start + 2]);

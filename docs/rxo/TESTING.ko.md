@@ -1,8 +1,10 @@
-# RXO RTX rxo.6 작동 확인
+# RXO RTX rxo.7 작동 확인
 
-[설치 안내](INSTALL.ko.md) · [다운로드](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/tag/v0.1.1-rxo.6)
+[설치 안내](INSTALL.ko.md) · [다운로드](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/tag/v0.1.1-rxo.7)
 
-1. 26.3 전용 프로필에서 시작합니다. `logs/latest.log`에서 `rxo.6`을 찾고 `RXO: diagnostics policy` 옆에 `reports and tracking off, guide hidden`이 표시되는지 확인하세요. 첫 안내창은 자동으로 생략됩니다.
+rxo.7에서는 시리우스로 순간 부스터와 일반 부스터를 각각 사용해 보세요. 오른쪽에 검은 세로선이 생기는지, 중앙 바람 고리와 양쪽 후방광선이 유지되는지 살펴보세요. 같은 트랙에서 같은 수의 카트와 주행하며 끊김을 비교하세요. 이번 버전은 자동 검사까지 진행했습니다. 실제 주행 결과는 아직 확인하지 않았습니다.
+
+1. 26.3 전용 프로필에서 시작합니다. `logs/latest.log`에서 `rxo.7`을 찾고 `RXO: diagnostics policy` 옆에 `reports and tracking off, guide hidden`이 표시되는지 확인하세요. 첫 안내창은 자동으로 생략됩니다.
 2. `cybox.kr`에서 서버 리소스팩을 허용합니다. 로비가 열린 뒤 `/rtx status`에서 `Renderer Initialized: true`인지 확인합니다. 이 값은 렌더러가 켜졌다는 뜻입니다. 카트나 애니메이션 처리 경로는 별도로 결정됩니다.
 3. 로비와 연습 주행에서 카트가 온전히 보이고 양쪽 뒷바퀴가 움직이는지 확인하세요. 시리우스는 부스트 때 광선의 시작 위치와 배기구 위치를 구분해서 살펴보세요.
 4. 그래픽 설정에서 Permissions 두 항목이 꺼졌는지 확인합니다. 충돌을 일부러 일으킬 필요는 없습니다.

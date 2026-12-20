@@ -230,6 +230,8 @@ public abstract class RemixSubmitCollector implements SubmitNodeCollector {
         quadInstance.setOverlayCoords(overlayCoords);
         PoseStack.Pose pose = poseStack.last();
         RxoKartCapture.beginItem();
+        if (foilType == ItemStackRenderState.FoilType.NONE && !RxoKartCapture.tables().isEmpty()
+                && RxoItemMeshes.submit(provider, pose, displayContext, quads.all(), tintLayers, quadInstance)) return;
         for (BakedQuad quad : quads.all()) {
             BakedQuad.MaterialInfo material = quad.materialInfo();
             quadInstance.setColor(material.isTinted() ? layerColor(tintLayers, material.tintIndex()) : -1);

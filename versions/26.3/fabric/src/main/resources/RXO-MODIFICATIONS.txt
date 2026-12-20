@@ -56,7 +56,7 @@ Modified (each source file carries a "Modified for the RetireX Online (RXO)
       name, description, contributors and contact say this is the unofficial
       RXO build, so its problems are not reported to NVIDIA
   project-state.json
-      mod version 0.1.1-rxo.6 and display name
+      mod version 0.1.1-rxo.7 and display name
       rxo.5: RxoKartCapture identifies verified kart layers. RemixCapturingConsumer
       grows their pooled vertex and part buffers on demand to preserve late wheel
       faces. RxoKartSheetTest checks overflow, reuse, and the ordinary limit.
@@ -119,3 +119,7 @@ Added (Copyright RetireX Online (RXO), Apache-2.0):
       the player install guide and the reviewer test guide
   versions/26.3/fabric/src/main/resources/RXO-MODIFICATIONS.txt
       this file
+
+rxo.7 (RetireX Online): RxoItemMeshes, RxoKartCapture, RemixSubmitCollector and
+RemixCapturingConsumer reuse model-space vertices and static hashes, recompute poses
+at draw time and omit two edge-on speed gust billboards for RXO RTX displays.

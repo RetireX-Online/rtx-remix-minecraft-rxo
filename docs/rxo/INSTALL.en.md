@@ -30,8 +30,8 @@ Minecraft Java Edition 26.3 · Fabric · 64-bit Windows
 
 ## Files To Download
 
-1. **RXO mod**: `rxo-rtx-remix-0.1.1-rxo.6-mc26.3-fabric-win64.jar`
-   - Download: https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/tag/v0.1.1-rxo.6
+1. **RXO mod**: `rxo-rtx-remix-0.1.1-rxo.7-mc26.3-fabric-win64.jar`
+   - Download: https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/tag/v0.1.1-rxo.7
    - `SHA256SUMS.txt` there lets you check the file is complete.
 2. **NVIDIA official file**: `rtx-remix-renderer-0.1.1-202611060211-7d2ba9f.jar`
    - Download: https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases/tag/v0.1.1
@@ -67,7 +67,7 @@ Minecraft Java Edition 26.3 · Fabric · 64-bit Windows
 ### Step 3. Add the mods
 
 1. In **Installations → Fabric profile → Edit → Game Directory**, choose a dedicated folder and save. Remove older RXO versions if reusing a profile.
-2. Place **Fabric API for 26.3** and **`rxo-rtx-remix-0.1.1-rxo.6-mc26.3-fabric-win64.jar`** in its `mods` folder.
+2. Place **Fabric API for 26.3** and **`rxo-rtx-remix-0.1.1-rxo.7-mc26.3-fabric-win64.jar`** in its `mods` folder.
 3. Keep the NVIDIA file in Downloads or `rtx-remix-official` in that game directory. Use a separate profile for Iris and Sodium.
 
 ### Step 4: Set The Memory
@@ -108,7 +108,7 @@ If you moved your Downloads folder to another location, the mod may not find the
 
 ### Step 6. First launch and privacy
 
-At **each RTX startup**, rxo.6 applies these values even if you set different preferences previously.
+At **each RTX startup**, rxo.7 applies these values even if you set different preferences previously.
 
 | Remix setting | Value |
 | --- | --- |

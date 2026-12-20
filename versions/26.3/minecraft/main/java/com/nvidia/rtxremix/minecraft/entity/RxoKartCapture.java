@@ -34,7 +34,12 @@ public final class RxoKartCapture {
     private int clipBone, clipWord;
     private final float[] rows = new float[12];
 
-    public static void reset() { sheets = Map.of(); clips = Map.of(); }
+    public static void reset() {
+        sheets = Map.of();
+        clips = Map.of();
+        LOCAL.remove();
+        RxoItemMeshes.reset();
+    }
 
     public static boolean prepareClips() {
         if (Boolean.getBoolean("rxo.disableClientClips")) return false;
@@ -69,6 +74,9 @@ public final class RxoKartCapture {
         sheets = Map.copyOf(loaded);
         return true;
     }
+
+    static Map<String, RxoKartSheet> tables() { return sheets; }
+    static RxoKartCapture local() { return LOCAL.get(); }
 
     static void beginItem() {
         if (!sheets.isEmpty()) {
@@ -147,7 +155,7 @@ public final class RxoKartCapture {
         return true;
     }
 
-    private boolean emit(RemixCapturingConsumer sink, Matrix4f root, BakedQuad quad, int word,
+    boolean emit(RemixCapturingConsumer sink, Matrix4f root, BakedQuad quad, int word,
                          TextureAtlasSprite sprite, int lo, int hi, RxoKartSheet s) {
         float du = sprite.getU1() - sprite.getU0(), dv = sprite.getV1() - sprite.getV0();
         long uv = quad.packedUV(0);
@@ -156,6 +164,21 @@ public final class RxoKartCapture {
         int rx = (int) x, ry = (int) y, tile = (int) ((x - rx) * 64) & 31;
         int info = s.record(rx, ry);
         if (info < 0) return true;
+        // Only the private mesh bake has no root. It must never allocate a live bone.
+        int bone = root == null ? 0 : resolveBone(root, quad, s, info, word);
+        if (bone < 0) return true;
+        for (int slot : SLOTS) {
+            int k = rx + 3 + 8 * slot;
+            float u = sprite.getU0() + du * ((tile % s.columns + sint(s,k+6,ry) * 0x1p-22f) * s.tileWidth / s.width);
+            float v = sprite.getV0() + dv * ((tile / s.columns + sint(s,k+7,ry) * 0x1p-22f) * s.tileHeight / s.height);
+            sink.acceptModelSpaceVertex(sint(s,k,ry)*0x1p-16f, sint(s,k+1,ry)*0x1p-16f, sint(s,k+2,ry)*0x1p-16f,
+                0xffffffff, u, v, sint(s,k+3,ry)*0x1p-22f, sint(s,k+4,ry)*0x1p-22f, sint(s,k+5,ry)*0x1p-22f,
+                lo, hi, bone);
+        }
+        return true;
+    }
+
+    int resolveBone(Matrix4f root, BakedQuad quad, RxoKartSheet s, int info, int word) {
         if (current != s) {
             current = s;
             if (++generation == 0) { java.util.Arrays.fill(generations, 0); generation++; }
@@ -180,16 +203,6 @@ public final class RxoKartCapture {
                 indices[owner] = EntityRenderContext.get().pushBone(part);
             }
         }
-        int bone = indices[owner];
-        if (bone < 0) return true;
-        for (int slot : SLOTS) {
-            int k = rx + 3 + 8 * slot;
-            float u = sprite.getU0() + du * ((tile % s.columns + sint(s,k+6,ry) * 0x1p-22f) * s.tileWidth / s.width);
-            float v = sprite.getV0() + dv * ((tile / s.columns + sint(s,k+7,ry) * 0x1p-22f) * s.tileHeight / s.height);
-            sink.acceptModelSpaceVertex(sint(s,k,ry)*0x1p-16f, sint(s,k+1,ry)*0x1p-16f, sint(s,k+2,ry)*0x1p-16f,
-                0xffffffff, u, v, sint(s,k+3,ry)*0x1p-22f, sint(s,k+4,ry)*0x1p-22f, sint(s,k+5,ry)*0x1p-22f,
-                lo, hi, bone);
-        }
-        return true;
+        return indices[owner];
     }
 }
