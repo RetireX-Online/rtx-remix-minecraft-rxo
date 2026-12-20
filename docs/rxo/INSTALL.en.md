@@ -1,13 +1,3 @@
-<!--
-Editor notes (remove before release)
-- Status: draft, 2026-12-13 (rxo.3). The Korean file INSTALL.ko.md is the main version.
-- During review, the download, contact and source links point to the private repository (Releases, Issues). Change them to public addresses before a public release.
-- [needs check]: written from general knowledge; confirm before release.
-- rxo.2: on 12/13 the operator's PC (RTX 3070 8 GB, FHD fullscreen) lost the GPU (VK_ERROR_DEVICE_LOST) 11 s after entering a track with rxo.1. The cause is taken to be running out of video memory (anisotropic filtering padding made the item atlas 16384² and the block atlas 8x larger, plus the Remix PBR layers). rxo.2 adds option limits, atlas layer savings and diagnostics off by default. Not yet confirmed in game by the operator.
-- rxo.3: a field of view limit of 80 (operator 12/13: at Java FOV 110 the kart and the rider looked half the size the Bedrock client shows them; Java 70 is about Bedrock 60). The cloud distance limit, which had no effect, is gone.
-- Memory: the 12/13 lab ran the thin jar with -Xmx6G through a drive on the RXO server. The whole game process then used about 9.7 GB (4K window, 6 GB heap + renderer). The lower limit on a 16 GB PC is not measured yet.
--->
-
 # RTX Remix for RXO: Install Guide (Unofficial)
 
 Minecraft Java Edition 26.3 · Fabric · 64-bit Windows
@@ -26,7 +16,7 @@ Minecraft Java Edition 26.3 · Fabric · 64-bit Windows
 
 | Item | Requirement |
 |---|---|
-| Operating system | Windows 10 or 11, 64-bit (x64). ARM64 PCs are not supported by this build. [needs check] |
+| Operating system | Windows 10 or 11, 64-bit (x64). ARM64 PCs are not supported by this build. |
 | Graphics card | NVIDIA GeForce RTX 30 series or newer, 8 GB of video memory (VRAM) or more |
 | Screen resolution | FHD (1920×1080) recommended. 4K is optional and can be heavy on an 8 GB card. |
 | Graphics driver | NVIDIA driver 616.92 or newer |
@@ -35,13 +25,13 @@ Minecraft Java Edition 26.3 · Fabric · 64-bit Windows
 | Java | Java 25. The official Minecraft Launcher uses the right Java for you. |
 | Fabric Loader | 0.20.1 or newer |
 | Fabric API | The 26.3 build, 0.165.0+26.3 or newer |
-| Disk space | 4 GB free or more recommended (official file about 1 GB + copied runtime about 0.9 GB + the game and the RXO resource pack) [needs check] |
+| Disk space | 4 GB free or more recommended (official file about 1 GB + copied runtime about 0.9 GB + the game and the RXO resource pack) |
 | Internet | To download the files and to join the server |
 
 ## Files To Download
 
-1. **RXO mod**: `rxo-rtx-remix-0.1.1-rxo.3-mc26.3-fabric-win64.jar`
-   - Download: https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases (Assets of the latest release)
+1. **RXO mod**: `rxo-rtx-remix-0.1.1-rxo.6-mc26.3-fabric-win64.jar`
+   - Download: https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/tag/v0.1.1-rxo.6
    - `SHA256SUMS.txt` there lets you check the file is complete.
 2. **NVIDIA official file**: `rtx-remix-renderer-0.1.1-202611060211-7d2ba9f.jar`
    - Download: https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases/tag/v0.1.1
@@ -61,12 +51,12 @@ Minecraft Java Edition 26.3 · Fabric · 64-bit Windows
 
 ### Step 1: Prepare
 
-1. Update your graphics driver to 616.92 or newer, from the NVIDIA app or https://www.nvidia.com/drivers .
-2. In the official Minecraft Launcher, start 26.3 (latest release) once, then quit. This prepares the game files.
+1. Update your graphics driver to 616.92 or newer, using the NVIDIA app.
+2. In the official Minecraft Launcher, start 26.3 once, then quit. This prepares the game files.
 
 ### Step 2: Install Fabric
 
-1. Run the Fabric installer you downloaded (the Windows `.exe` or the `.jar`). [needs check: whether the `.exe` opens without a separate Java install]
+1. Run the Fabric installer you downloaded (the Windows `.exe` or the `.jar`).
 2. Choose the **Client** tab.
 3. Set **Minecraft Version** to `26.3`.
 4. Set **Loader Version** to `0.20.1` or newer. (The RXO lab tested 0.20.1.)
@@ -74,17 +64,11 @@ Minecraft Java Edition 26.3 · Fabric · 64-bit Windows
 6. Tick **Create Profile** and press **Install**.
 7. The Minecraft Launcher now has an installation named like `fabric-loader-26.3`.
 
-### Step 3: Add The Mods
+### Step 3. Add the mods
 
-1. Press `Win + R`, type `%APPDATA%\.minecraft`, and press OK. This folder is your **game folder**.
-2. Open the `mods` folder inside it. Create it if it does not exist.
-3. Put two files in `mods`:
-   - Fabric API (`fabric-api-…+26.3.jar`)
-   - The RXO mod (`rxo-rtx-remix-0.1.1-rxo.3-mc26.3-fabric-win64.jar`)
-4. Do **not** put the NVIDIA official file (`rtx-remix-renderer-0.1.1-…jar`) there.
-5. Remove other mods that change rendering or chunk loading (for example Sodium or Iris). They are likely to conflict.
-
-To keep this apart from other modded setups, you can give the installation its own **Game directory** in Step 4. That folder is then your game folder, and `mods` goes inside it.
+1. In **Installations → Fabric profile → Edit → Game Directory**, choose a dedicated folder and save. Remove older RXO versions if reusing a profile.
+2. Place **Fabric API for 26.3** and **`rxo-rtx-remix-0.1.1-rxo.6-mc26.3-fabric-win64.jar`** in its `mods` folder.
+3. Keep the NVIDIA file in Downloads or `rtx-remix-official` in that game directory. Use a separate profile for Iris and Sodium.
 
 ### Step 4: Set The Memory
 
@@ -111,7 +95,7 @@ Why 6 GB?
    - your Desktop
    - the game folder (`.minecraft`)
    - a folder named `rtx-remix-official` inside the game folder
-4. When it finds the file, it checks every runtime file against SHA-256 hashes. Then it copies the unmodified NVIDIA runtime (about 900 MB, 190 files) into `remix-sdk\` and `textures\` in the game folder.
+4. When it finds the file, it checks every runtime file against SHA-256 hashes. Then it copies the unmodified NVIDIA runtime (about 900 MB, 189 files) into `remix-sdk\` and `textures\` in the game folder.
 5. Copying takes a while. If the window is slow to appear or looks frozen, **wait. Do not close it.** It takes longer on a hard disk drive (HDD).
 6. If the mod cannot find the file, a window titled "RTX Remix - RetireX 비공식 빌드 (unofficial build)" opens.
    - **Yes**: your browser starts the download from NVIDIA's GitHub. When it has finished, press **Retry** in the next window. The mod looks again and copies the runtime.
@@ -122,20 +106,21 @@ Why 6 GB?
 
 If you moved your Downloads folder to another location, the mod may not find the file. In that case, move the official file into the `rtx-remix-official` folder inside the game folder (the window shows its path) and press **Retry**.
 
-### Step 6: NVIDIA First Use Guide (Check That Diagnostic Data Is Off)
+### Step 6. First launch and privacy
 
-The NVIDIA runtime shows its **First Use Guide** inside the game.
+At **each RTX startup**, rxo.6 applies these values even if you set different preferences previously.
 
-1. On the first launch this RXO build **saves both diagnostic data permissions as off**, so both checkboxes should be **off**. Just check them. If they are on (for example, you turned them on in another build earlier), turn **both off**. Without consent the runtime keeps crash information on your PC only and does not send it to NVIDIA.
-   - Basic session and system information
-   - Technical crash information
-2. To stop the guide from appearing again, choose **Never Show This Again**.
-3. While the guide is open, the game ignores your keyboard and mouse. Use the guide's close button or press `Alt + X`.
+| Remix setting | Value |
+| --- | --- |
+| Crash reporting `allowCrashReporting` | `False` |
+| Usage tracking `allowUsageTracking` | `False` |
+| Skip the first-use guide `neverShowFirstUseGuide` | `True` |
 
-Why turn them off? This is an unofficial build. NVIDIA does not support it. Report problems to the RXO repository Issues (https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/issues), not to NVIDIA.
+Remix stores these settings under `%LOCALAPPDATA%\NVIDIA\RTXRemix\user_settings` by Java executable directory. Other Remix profiles using the same Java installation may share them. Removing the mod does not restore previous settings.
 
-- To change these later: Options, RTX Remix settings, **RTX Remix Graphics Settings**, **Permissions** tab.
-- With crash information off, if the game crashes, the next launch asks whether to send the report. Choose **not** to send it.
+You can change the preferences during a session in **RTX Remix Graphics Settings → Permissions**. The next startup reapplies the values above. If they cannot be verified, or if `RTX_AUTOMATION_DISABLE_BLOCKING_DIALOG_BOXES=1` could cause automatic consent, the game starts without RTX.
+
+Installation prompts and real error dialogs can still appear. Decline any separate request to send a crash report. These settings apply only to Remix diagnostics.
 
 ### Step 7: Join The RXO Server
 
@@ -143,7 +128,7 @@ Why turn them off? This is an unofficial build. NVIDIA does not support it. Repo
 2. Enter `cybox.kr` as the server address. The port is the default (25565), so you do not need to type it.
 3. If the game asks about the server resource pack, choose **Yes**. If the server's **Server Resource Packs** setting is "Disabled", change it to "Prompt" or "Enabled".
 4. On your first join, the game may pause while it downloads the pack and builds the large atlas. Please wait.
-5. The RXO server automatically sends RTX players a suitable (CPU) rendering path. You do not need to set anything.
+5. Once the packs are verified, the client animates karts and supported clips. The server handles unsupported cases and remains responsible for driving physics.
 6. Type `/rtx status` in chat to see the renderer state. `Renderer Initialized: true` means it is working.
 
 ## Settings The RXO Build Keeps In Range
@@ -166,7 +151,6 @@ Path tracing costs more for every chunk and entity the game draws. So this build
 
 - The background plate behind name tags is not drawn yet.
 - Animated item textures appear as still images.
-- The RXO server automatically sends RTX players a different (CPU) rendering path.
 - When you first enter a world, the scene may look dark or half-drawn for a moment while shaders compile.
 - Other mods that change rendering or chunk loading may conflict.
 - 4K is heavy on a card with 8 GB of video memory. FHD is recommended.
@@ -184,7 +168,7 @@ Path tracing costs more for every chunk and entity the game draws. So this build
 | `latest.log` has a line `RTX Remix SDK not found at …` | The NVIDIA runtime (`remix-sdk\d3d9.dll`) is missing from the game folder. The mod did not find the official file, or the copy failed. The game then starts with normal graphics and no path tracing. Check that the official file is in your Downloads folder with the right name and size (1,035,282,184 bytes), then start the game again. Also read the error just above that line. |
 | You picked the official file but the mod rejects it | The download is incomplete or a different version. In PowerShell, run `Get-FileHash "$env:USERPROFILE\Downloads\rtx-remix-renderer-0.1.1-202611060211-7d2ba9f.jar" -Algorithm SHA256` and compare the result with the SHA-256 above. If it differs, download it again. |
 | The game does not start and Fabric shows a mod error | Check whether you put the NVIDIA official file in `mods`, and remove it. Check that Fabric API is the 26.3 build and Fabric Loader is 0.20.1 or newer. |
-| The copy fails (antivirus) | Antivirus software may lock new DLL and EXE files while it scans them, and the copy can fail. Wait until the scan ends, then start the game again. If your antivirus says it quarantined a file, tell the RXO repository Issues (https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/issues) and attach the logs. A `remix-sdk.old-…` folder is an earlier runtime that was locked; the mod deletes it on a later launch. |
+| The copy fails (antivirus) | Antivirus software may lock new DLL and EXE files while it scans them, and the copy can fail. Wait until the scan ends, then start the game again. If your antivirus says it quarantined a file, tell the RXO repository Issues (https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/issues) and include only redacted error lines. A `remix-sdk.old-…` folder is an earlier runtime that was locked; the mod deletes it on a later launch. |
 | Not enough memory (the game closes while starting or joining; the log shows `OutOfMemoryError`) | Check that `-Xmx6G` from Step 4 is set. Close other programs such as web browsers. With less than 16 GB of RAM it may not work well. |
 | The game closes while starting, and `latest.log` says `NVIDIA driver is below the minimum supported by RTX Remix; closing Minecraft` | Your driver is too old. Update it to 616.92 or newer. |
 | The first launch looks frozen | The runtime is being copied. Please wait. |
@@ -192,38 +176,11 @@ Path tracing costs more for every chunk and entity the game draws. So this build
 | A "RTX Remix Runtime has encountered a GPU Crash" window appears and the game closes | Most likely the video memory ran out. Use FHD and a texture filtering other than Anisotropic (this build sets it). Close programs that use video memory, such as the NVIDIA overlay, OBS, or browsers with hardware acceleration. If the window asks whether to send the report, choose **not** to send it. |
 | Very choppy | Use FHD. In RTX Remix Graphics Settings pick a lower quality tier or a more performance-oriented DLSS mode. Close other programs that use video memory. |
 
-**When you report a problem, please include**
-
-- The RXO mod file name in your `mods` folder
-- Your graphics card and driver version
-- `logs\latest.log` and `rtx-remix\logs\remix-dxvk.log` (attach the files as they are)
-- The output of `/rtx status` in chat
-- After a crash: the `crash-reports\` folder and `crash\crash_report_*.txt`
-
-Do **not** send the `.dmp` files in the `crash\` folder. They may contain your Minecraft sign-in information.
+See [checks and issue reports](TESTING.en.md). Keep full logs and memory dumps private.
 
 ## Uninstall
 
-1. Quit the game.
-2. In the game folder's `mods` folder, delete `rxo-rtx-remix-0.1.1-rxo.3-mc26.3-fabric-win64.jar`. You can also delete Fabric API if no other mod uses it.
-3. In the game folder, delete these files and folders that the mod created:
-   - `remix-sdk\` (the NVIDIA runtime, about 900 MB)
-   - `rtx.conf`
-   - `rtx-remix\` (lighting profiles, captures, and the logs in `rtx-remix\logs\`)
-   - `textures\overcast_thunderstorm_bc6u.dds` (if the `textures` folder held only this file, you can delete the folder)
-   - `.rtx-remix-version`, `.rxo-runtime-source`
-   - `crash\`
-4. Delete these only if they exist:
-   - `remix-sdk.old-…\` (an earlier runtime left behind because it was locked)
-   - `rtx-remix-official\` (the folder you put the official file in, if any)
-   - `config\rtxremix.json` (values you changed in the mod's settings screen)
-   - `camera-paths\`, `benchmark\`
-   - the `.conf` file in `%LOCALAPPDATA%\NVIDIA\RTXRemix\user_settings\` (the NVIDIA runtime's record of your diagnostics choice; delete it only if no other game uses RTX Remix)
-   - `user.conf`, `imgui.ini`, `javaw.dxvk-cache` [needs check: where and under which names these appear with the official launcher]
-5. If the NVIDIA official file is still in your Downloads folder, delete it.
-6. If you no longer need the Fabric installation, delete it in the launcher's **Installations** tab.
-
-Do not touch `saves\` (your worlds), `options.txt`, or other mods' files.
+Quit the game and remove the RXO JAR from the profile’s `mods` folder. Keep your worlds, other mods and shared Remix settings.
 
 ## License And Credits
 

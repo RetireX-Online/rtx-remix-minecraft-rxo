@@ -1,30 +1,33 @@
-> **RetireX Online (RXO) unofficial build — not an NVIDIA repository.**
->
-> This private repository holds the RetireX Online build of RTX Remix for Minecraft for
-> **Minecraft Java 26.3 (Fabric)**. It is based on NVIDIA's
-> [RTX Remix for Minecraft](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft) and the
-> community 26.3 port in its pull request #79. It is **not made, endorsed or supported by
-> NVIDIA**; please report its problems to RetireX Online, not to NVIDIA.
->
-> - The mod code is Apache-2.0 (see `LICENSE` and `NOTICE`, kept unchanged). Every change is
->   listed in [`RXO-MODIFICATIONS.txt`](versions/26.3/fabric/src/main/resources/RXO-MODIFICATIONS.txt).
-> - **No NVIDIA binary is in this repository or in the RXO jar.** The RXO "thin" jar carries the
->   mod, the JNI bridge built from this repository and a list of the NVIDIA runtime files with
->   their SHA-256 hashes. Each player downloads NVIDIA's official release (v0.1.1) from NVIDIA,
->   and on the first launch the mod copies the listed runtime files out of it, unmodified, on the
->   player's own PC. See [`packaging/rxo-thin.gradle`](packaging/rxo-thin.gradle) and
->   `ThinRuntimeInstaller`.
-> - Download the built jar from this repository's
->   [Releases](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases) (with `SHA256SUMS.txt`).
-> - Player install guide: [`docs/rxo/INSTALL.ko.md`](docs/rxo/INSTALL.ko.md) (Korean),
->   [`docs/rxo/INSTALL.en.md`](docs/rxo/INSTALL.en.md) (English).
-> - Reviewer test guide (download, what to test, how to report):
->   [`docs/rxo/TESTING.ko.md`](docs/rxo/TESTING.ko.md) (Korean),
->   [`docs/rxo/TESTING.en.md`](docs/rxo/TESTING.en.md) (English).
-> - NVIDIA's crash reporting and usage tracking start **off** in this build; a player can turn them
->   on in the runtime's Permissions tab.
-> - Build: `gradlew rxoThin -PmcVersion=26.3 -Ploader=fabric -Parch=win64` (JDK 25).
->
+# RetireX Online | RTX Remix for Minecraft Java 26.3
+
+**[rxo.6 JAR 다운로드 / Download](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/download/v0.1.1-rxo.6/rxo-rtx-remix-0.1.1-rxo.6-mc26.3-fabric-win64.jar)** · [설치 안내](docs/rxo/INSTALL.ko.md) · [Installation](docs/rxo/INSTALL.en.md) · [SHA-256 & notes](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/tag/v0.1.1-rxo.6)
+
+리타온라인에서 카트와 지원 애니메이션을 클라이언트로 그리는 비공식 Fabric 모드입니다. Windows x64와 GeForce RTX 환경에서 사용하세요. 서버에 접속하는 것만으로는 설치되지 않습니다.
+
+| 위치 / Location | 파일 / Files |
+| --- | --- |
+| 전용 게임 폴더 / Separate game directory | Minecraft Java 26.3, Java 25, Fabric Loader 0.20.1+ |
+| `mods/` | [Fabric API 0.165.0+26.3](https://modrinth.com/mod/fabric-api) + `rxo-rtx-remix-0.1.1-rxo.6-mc26.3-fabric-win64.jar` |
+| `rtx-remix-official/` | [NVIDIA v0.1.1](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/releases/tag/v0.1.1) · `rtx-remix-renderer-0.1.1-202611060211-7d2ba9f.jar` |
+
+**NVIDIA 원본은 `mods` 밖에 두세요.** 다운로드 폴더에 그대로 둬도 됩니다. 같은 프로필의 구버전 RXO 모드는 먼저 빼 주세요. Iris와 Sodium은 별도 프로필에서 사용하세요. rxo.6은 RTX를 시작할 때마다 충돌 보고와 사용량 전송을 끄고 첫 사용 안내창을 숨깁니다. 같은 Java 설치를 쓰는 다른 Remix 프로필에도 이 설정이 적용될 수 있습니다.
+
+## For players
+
+Use a separate Fabric profile on Windows x64. Put only Fabric API and RXO in `mods`. Download the official NVIDIA file separately and leave it in Downloads or place it in `rtx-remix-official`. The RXO JAR verifies the runtime files locally before copying them. Keep Iris and Sodium in another profile.
+
+At each RTX startup, rxo.6 disables Remix crash reporting and usage tracking and hides the first-use guide. These settings can affect other Remix profiles using the same Java installation. Error and installation dialogs may still appear. See the [privacy and setup instructions](docs/rxo/INSTALL.en.md).
+
+[동작 확인](docs/rxo/TESTING.ko.md) · [Checks](docs/rxo/TESTING.en.md) · [Report an issue to RXO](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/issues)
+
+## Source and distribution
+
+This unofficial RetireX Online build is based on the community [26.3 port, PR #79](https://github.com/NVIDIAGameWorks/rtx-remix-minecraft/pull/79). NVIDIA, Mojang and Microsoft do not endorse or support this build. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [RXO changes](versions/26.3/fabric/src/main/resources/RXO-MODIFICATIONS.txt).
+
+The RXO JAR contains the mod, the JNI bridge built from source, configuration, notices and a list of runtime files with SHA-256 checksums. NVIDIA distributes its runtime separately under its own terms. For the RXO package, see [the packaging tasks](packaging/rxo-thin.gradle). With the build prerequisites installed, run `gradlew.bat :versions:26.3:fabric:rxoThin -PmcVersion=26.3 -Ploader=fabric -Parch=win64`.
+
+The upstream instructions below describe the original 1.21.1 release. Use the guides above for RXO 26.3.
+
 > NVIDIA's original README follows.
 
 ---
