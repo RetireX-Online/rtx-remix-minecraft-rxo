@@ -126,3 +126,8 @@ at draw time and omit two edge-on speed gust billboards for RXO RTX displays.
 
 rxo.7 hotfix (RetireX Online): clip the empty border of the animated RXO boost
 pressure cap in model and atlas space to avoid a stray edge and shadow.
+
+rxo.7 grid update (RetireX Online): RxoKartSmoothness and MinecraftEntityTextureSource
+restore the red LabPBR smoothness channel for matching RXO v2 kart images using
+rxo-smoothness-v2.gz. RemixCapturingConsumer defers copying cached geometry until
+a vertex read and reuses part folds when the input lanes match. See tools/rxo.

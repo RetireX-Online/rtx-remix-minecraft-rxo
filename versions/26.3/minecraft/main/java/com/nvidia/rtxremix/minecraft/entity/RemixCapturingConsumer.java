@@ -1146,7 +1146,12 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
                 && (vertexCount & 3) == 0 && vertexCount + count <= RXO_VERTICES;
     }
 
+    /** One cached fold per starting face. The incoming lanes include any preceding sub-mesh. */
+    private record Folded(int count, long a, long b, long c, long d,
+                          long out0, long out1, long out2, long out3) {}
+
     static final class Mesh {
+        private final Folded[] folds;
         private final float[] x, y, z, u, v, normalX, normalY, normalZ;
         private final int[] argb, lo, hi;
         private final long[] hashes;
@@ -1159,6 +1164,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             argb = Arrays.copyOf(c.colors, n);
             lo = Arrays.copyOf(c.texcoordBoundsMin, n); hi = Arrays.copyOf(c.texcoordBoundsMax, n);
             hashes = new long[n / 4];
+            folds = new Folded[hashes.length];
             for (int i = 0; i < hashes.length; i++) hashes[i] = c.computeStaticQuadHash(i * 4);
         }
     }
@@ -1171,10 +1177,53 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     void endCarrier() { lastPoseValid = false; }
     int bodyBone(Matrix4f root) { return detectBoneChange(root); }
 
+    // The native rigid-mesh pool normally needs just the hash, range and current
+    // bone. Defer the eleven array copies until someone actually asks for vertices.
+    private static final class PendingCopy {
+        Mesh mesh;
+        int offset, dest, count, bone;
+    }
+    private PendingCopy[] pending;
+    private int queued;
+
+    private void discardCopies() {
+        while (queued > 0) pending[--queued].mesh = null;
+    }
+
+    private void ensureVertices() {
+        for (int i = 0; i < queued; i++) {
+            PendingCopy copy = pending[i];
+            copyVertices(copy.mesh, copy.offset, copy.dest, copy.count, copy.bone);
+        }
+        discardCopies();
+    }
+
     void replay(Mesh m, int offset, int n, int bone) {
         int dest = vertexCount;
         int end = dest + n;
         if (end > px.length) growKartLayer();
+        if (pending == null) pending = new PendingCopy[8];
+        if (queued == pending.length) pending = Arrays.copyOf(pending, queued * 2);
+        PendingCopy copy = pending[queued];
+        if (copy == null) pending[queued] = copy = new PendingCopy();
+        queued++;
+        copy.mesh = m; copy.offset = offset; copy.dest = dest; copy.count = n; copy.bone = bone;
+        vertexCount = end;
+        if (!recordParts || !extendPart(dest, n, bone)) return;
+
+        int face = offset / 4;
+        Folded hit = m.folds[face];
+        if (hit != null && hit.count == n && hit.a == lane0 && hit.b == lane1 && hit.c == lane2 && hit.d == lane3) {
+            lane0 = hit.out0; lane1 = hit.out1; lane2 = hit.out2; lane3 = hit.out3;
+            return;
+        }
+        long a = lane0, b = lane1, c = lane2, d = lane3;
+        for (int i = offset; i < offset + n; i += 4) foldColors(m.argb, i, m.hashes[i / 4]);
+        if (hit == null) m.folds[face] = new Folded(n, a, b, c, d, lane0, lane1, lane2, lane3);
+    }
+
+    private void copyVertices(Mesh m, int offset, int dest, int n, int bone) {
+        int end = dest + n;
         System.arraycopy(m.x, offset, px, dest, n);
         System.arraycopy(m.y, offset, py, dest, n);
         System.arraycopy(m.z, offset, pz, dest, n);
@@ -1188,11 +1237,6 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
         System.arraycopy(m.hi, offset, texcoordBoundsMax, dest, n);
         Arrays.fill(boneIndices, dest, end, bone);
         Arrays.fill(generatedNormals, dest, end, false);
-        vertexCount = end;
-        if (recordParts) {
-            int face = offset / 4;
-            for (int i = dest; i < end; i += 4) closeQuadIfReady(i + 3, true, m.hashes[face++]);
-        }
     }
 
     /**
@@ -1206,10 +1250,6 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
      * rigid part, so it ends the open run and is dropped.
      */
     private void closeQuadIfReady(int lastVertexIndex) {
-        closeQuadIfReady(lastVertexIndex, false, 0L);
-    }
-
-    private void closeQuadIfReady(int lastVertexIndex, boolean cached, long hash) {
         if (!recordParts || (lastVertexIndex & 3) != 3) return;
 
         int start = lastVertexIndex - 3;
@@ -1221,14 +1261,18 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             return;
         }
 
+        if (extendPart(start, 4, bone)) foldQuad(start);
+    }
+
+    private boolean extendPart(int start, int count, int bone) {
         if (partOpen && partBone[parts] == bone
                 && partStart[parts] + partVertexCount[parts] == start) {
-            partVertexCount[parts] += 4;
+            partVertexCount[parts] += count;
         } else {
             closeOpenPart();
-            if (parts >= partStart.length) return;
+            if (parts >= partStart.length) return false;
             partStart[parts] = start;
-            partVertexCount[parts] = 4;
+            partVertexCount[parts] = count;
             partBone[parts] = bone;
             partSides[parts] = null;
             partSprite[parts] = null;
@@ -1237,8 +1281,7 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             lane0 = FNV_OFFSET; lane1 = FNV_OFFSET; lane2 = FNV_OFFSET; lane3 = FNV_OFFSET;
             partOpen = true;
         }
-        if (cached) foldColors(start, hash);
-        else foldQuad(start);
+        return true;
     }
 
     /**
@@ -1300,10 +1343,10 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
             }
         }
 
-        foldColors(start, staticHash);
+        foldColors(colors, start, staticHash);
     }
 
-    private void foldColors(int start, long staticHash) {
+    private void foldColors(int[] colors, int start, long staticHash) {
         lane0 = fold(fold(lane0, staticHash ^ QUAD_SLOT_0), colors[start]);
         lane1 = fold(fold(lane1, staticHash ^ QUAD_SLOT_1), colors[start + 1]);
         lane2 = fold(fold(lane2, staticHash ^ QUAD_SLOT_2), colors[start + 2]);
@@ -1582,20 +1625,21 @@ public class RemixCapturingConsumer implements VertexConsumer, CapturedEntityGeo
     public boolean isTransientGeometry() { return transientGeometry; }
     public int getVertexCount() { return vertexCount; }
 
-    public float[] getPx() { return px; }
-    public float[] getPy() { return py; }
-    public float[] getPz() { return pz; }
-    public float[] getNx() { return nx; }
-    public float[] getNy() { return ny; }
-    public float[] getNz() { return nz; }
-    public float[] getTu() { return tu; }
-    public float[] getTv() { return tv; }
-    public int[] getColors() { return colors; }
-    public int[] getBoneIndices() { return boneIndices; }
-    public int[] getTexcoordBoundsMin() { return texcoordBoundsMin; }
-    public int[] getTexcoordBoundsMax() { return texcoordBoundsMax; }
+    public float[] getPx() { ensureVertices(); return px; }
+    public float[] getPy() { ensureVertices(); return py; }
+    public float[] getPz() { ensureVertices(); return pz; }
+    public float[] getNx() { ensureVertices(); return nx; }
+    public float[] getNy() { ensureVertices(); return ny; }
+    public float[] getNz() { ensureVertices(); return nz; }
+    public float[] getTu() { ensureVertices(); return tu; }
+    public float[] getTv() { ensureVertices(); return tv; }
+    public int[] getColors() { ensureVertices(); return colors; }
+    public int[] getBoneIndices() { ensureVertices(); return boneIndices; }
+    public int[] getTexcoordBoundsMin() { ensureVertices(); return texcoordBoundsMin; }
+    public int[] getTexcoordBoundsMax() { ensureVertices(); return texcoordBoundsMax; }
 
     public void clear() {
+        discardCopies();
         // Release the cuboid references BEFORE zeroing the counter that bounds
         // them. Writes only ever land at index `parts` before it increments, so
         // [0, parts] covers every slot that can hold one and clearing past it

@@ -1,6 +1,7 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
+ * Modified by RetireX Online to restore kart smoothness for the v2 export.
  */
 package com.nvidia.rtxremix.minecraft.entity;
 
@@ -84,6 +85,7 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
 
         ResourceManager resources = client.getResourceManager();
         List<SpriteSnapshot> sprites = new ArrayList<>();
+        var smoothness = new RxoKartSmoothness();
         try {
             Map<Identifier, TextureAtlasSprite> atlasSprites = ((SpriteAtlasAccessor) atlas).getSprites();
             for (Map.Entry<Identifier, TextureAtlasSprite> entry : atlasSprites.entrySet()) {
@@ -95,10 +97,12 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
                         sprite.contents().width(),
                         sprite.contents().height(),
                         loadVariant(resources, spriteId, "_n"),
-                        loadVariant(resources, spriteId, "_s"),
+                        loadVariant(resources, spriteId, "_s", smoothness),
                         loadVariant(resources, spriteId, "_sss"),
                         sprite.padding));
             }
+            if (smoothness.applied() > 0) System.getLogger("RXO").log(System.Logger.Level.INFO,
+                    "RXO v2 kart materials restored: " + smoothness.applied());
             return new AtlasSnapshot(
                     MinecraftBlockAtlasSource.stitchAtlasRgba(atlas), width, height, sprites);
         } catch (RuntimeException e) {
@@ -152,6 +156,11 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
 
     private NativeImagePixels loadVariant(
             ResourceManager resources, EntityTextureKey spriteId, String suffix) {
+        return loadVariant(resources, spriteId, suffix, null);
+    }
+
+    private NativeImagePixels loadVariant(ResourceManager resources, EntityTextureKey spriteId,
+                                          String suffix, RxoKartSmoothness smoothness) {
         if (spriteId == null) {
             return null;
         }
@@ -159,6 +168,9 @@ public final class MinecraftEntityTextureSource implements EntityTextureSource {
             variants = LabPBRVariants.scan(resources);
         }
         NativeImage image = variants.loadVariant(minecraftId(spriteId), suffix);
+        if (image != null && smoothness != null && minecraftId(spriteId).getNamespace().equals("rxo")) {
+            smoothness.repair(minecraftId(spriteId).getPath(), image.getWidth(), image.getHeight(), image.getPixelBytes());
+        }
         return image == null ? null : NativeImagePixels.of(image);
     }
 
