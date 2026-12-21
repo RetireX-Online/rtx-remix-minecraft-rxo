@@ -175,6 +175,7 @@ public class RemixEntityPass {
     private final Int2ObjectOpenHashMap<PoseSnapshot> poseSnapshots = new Int2ObjectOpenHashMap<>();
     private final RemixVertexConsumerProvider replayProvider = new RemixVertexConsumerProvider();
     private ClientLevel snapshotWorld;
+    private final RxoKartMotion kartMotion = new RxoKartMotion();
     private long sweepFrame;
     private float[] reusableBoneData = new float[0];
     private int typeLogFrames = 0;
@@ -209,6 +210,7 @@ public class RemixEntityPass {
      */
     public void discardPoseSnapshots() {
         poseSnapshots.clear();
+        kartMotion.clear();
     }
 
     /** Abandons a capture window left open by a frame whose submit never ran. */
@@ -226,6 +228,7 @@ public class RemixEntityPass {
             return;
         }
         frameActive = true;
+        kartMotion.beginFrame();
         capturedIds.clear();
         frameEntityCount = 0;
         frameLayerCount = 0;
@@ -671,7 +674,7 @@ public class RemixEntityPass {
         }
         EntityCaptureResult result = new EntityCaptureResult(
                 entity,
-                entity.getPosition(tickDelta),
+                kartMotion.position(entity, tickDelta),
                 Mth.lerp(tickDelta, entity.yRotO, entity.getYRot()),
                 layers,
                 snapshot.boneData,
@@ -716,7 +719,7 @@ public class RemixEntityPass {
                                                  EntityRenderDispatcher dispatcher,
                                                  float tickDelta,
                                                  boolean firstPersonLocalPlayer) {
-        Vec3 entityPos = entity.getPosition(tickDelta);
+        Vec3 entityPos = kartMotion.position(entity, tickDelta);
         float yaw = Mth.lerp(tickDelta, entity.yRotO, entity.getYRot());
 
         provider.beginEntity();

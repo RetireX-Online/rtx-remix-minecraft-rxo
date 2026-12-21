@@ -13,7 +13,7 @@ import javax.imageio.ImageIO;
  * java tools/rxo/PackKartSmoothness.java legacy/textures/item corrected/textures/item out.gz
  * Both inputs are mapped JE sidecars. The corrected exporter uses BE MERS blue
  * for roughness and rounds 255 * (1 - sqrt(roughness / 255)) for LabPBR red.
- * Only one smoothness channel per layout is stored. No albedo, rigs or animations.
+ * Only the original red-channel fingerprint and one corrected smoothness channel per layout is stored. No albedo, rigs or animations.
  */
 class PackKartSmoothness {
     record Entry(String key, int width, int height, byte[] signature, byte[] red) {}
@@ -37,9 +37,6 @@ class PackKartSmoothness {
                     int src = a.getRGB(x,y), dst = b.getRGB(x,y);
                     if (((src ^ dst) & 0xff00ffff) != 0) throw new IOException("Unexpected channel change " + rel);
                     digest.update((byte)(src >> 16));
-                    digest.update((byte)(src >> 8));
-                    digest.update((byte)src);
-                    digest.update((byte)(src >>> 24));
                     red[n] = (byte)(dst >> 16);
                 }
                 var e = new Entry(key, w, h, digest.digest(), red);

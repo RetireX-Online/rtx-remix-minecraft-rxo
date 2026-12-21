@@ -43,12 +43,21 @@ class RxoKartSmoothnessTest {
                 buf.put(0, (byte)(buf.get(0) ^ 1));
                 assertFalse(patch.repair(id,w,h,buf), id);
                 buf.put(0, (byte)(buf.get(0) ^ 1));
+                // A repack may change green/blue/alpha without fixing legacy red. Keep the edits.
+                var repacked = ByteBuffer.wrap(buf.array().clone());
+                for (int c=1;c<=3;c++) repacked.put(c,(byte)(repacked.get(c) ^ 123));
+                assertTrue(patch.repair(id,w,h,repacked), id);
+                for (int c=1;c<=3;c++) {
+                    assertEquals((byte)(buf.get(c) ^ 123),repacked.get(c));
+                    repacked.put(c,buf.get(c));
+                }
+                assertArrayEquals(expected.array(), repacked.array(), id);
                 assertTrue(patch.repair(id,w,h,buf), id);
                 assertEquals(0, buf.position());
                 assertArrayEquals(expected.array(), buf.array(), id);
                 assertFalse(patch.repair(id,w,h,buf), id);
             }
         }
-        assertEquals(249, patch.applied());
+        assertEquals(498, patch.applied());
     }
 }

@@ -13,7 +13,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
-/** Repair the green-as-roughness export only for the original RXO v2 specular images. */
+/** Repair the green-as-roughness export for packs retaining the original RXO v2 smoothness plane. */
 final class RxoKartSmoothness {
     private record Layout(int width, int height, byte[] signature, byte[] red) {}
     private Map<String, Layout> layouts;
@@ -48,7 +48,7 @@ final class RxoKartSmoothness {
         }
     }
 
-    // NativeImage is RGBA8 here. Verify every byte, including alpha, before writing.
+    // Match only smoothness. Recolours, new emission/metal maps and pack rebuilds are independent.
     // A future server fix or an artist's custom material must win over this fallback.
     boolean repair(String path, int width, int height, ByteBuffer rgba) {
         if (!path.startsWith("item/")) return false;
@@ -64,7 +64,13 @@ final class RxoKartSmoothness {
                 || rgba.remaining() != 4 * layout.red.length || rgba.isReadOnly()) return false;
         try {
             var digest = MessageDigest.getInstance("SHA-256");
-            digest.update(rgba.duplicate());
+            byte[] row = new byte[width];
+            int start = rgba.position();
+            for (int y = 0; y < height; y++) {
+                int offset = start + y * width * 4;
+                for (int x = 0; x < width; x++) row[x] = rgba.get(offset + x * 4);
+                digest.update(row);
+            }
             if (!MessageDigest.isEqual(digest.digest(), layout.signature)) return false;
         } catch (NoSuchAlgorithmException unavailable) {
             return false;
