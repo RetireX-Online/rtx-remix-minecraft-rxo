@@ -37,6 +37,7 @@ class RxoMotionWindowTest {
                     assertTrue(Math.abs(delta + w.x(1)) < .01);
                     assertTrue(i*.1+w.z(1) > last);
                     last = i*.1+w.z(1);
+                    if (i > 25) assertEquals(i*.1, last, .001);
                 }
             }
         }

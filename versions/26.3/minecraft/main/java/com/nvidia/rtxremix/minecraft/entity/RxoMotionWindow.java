@@ -7,6 +7,7 @@ package com.nvidia.rtxremix.minecraft.entity;
 /** A short filter on the gap between two karts, never on the camera or the simulation. */
 final class RxoMotionWindow {
     static final double MAX_SHIFT = 0.65;
+    private double meanX, meanZ, vx, vz;
     private int lastTick = Integer.MIN_VALUE;
     private double x1, z1, x2, z2, x3, z3;
     private double beforeX, beforeZ, afterX, afterZ;
@@ -15,6 +16,7 @@ final class RxoMotionWindow {
     void sample(int tick, double x, double z, double step, boolean discontinuity) {
         if (tick == lastTick) return;
         if (discontinuity || tick != lastTick + 1 || Math.abs(x - x1) > 5 || Math.abs(z - z1) > 5) {
+            meanX = x; meanZ = z; vx = vz = 0;
             x1 = x2 = x3 = x;
             z1 = z2 = z3 = z;
             beforeX = beforeZ = afterX = afterZ = priorSpeed = olderSpeed = 0;
@@ -25,6 +27,14 @@ final class RxoMotionWindow {
             // Subtract the latest sample so shared forward motion incurs no delay.
             double dx = (2 * (x1 - x) + 2 * (x2 - x) + (x3 - x)) / 6;
             double dz = (2 * (z1 - z) + 2 * (z2 - z) + (z3 - z)) / 6;
+            // Estimate the trend from the filtered gap, so a steady overtake does not
+            // leave a permanent offset. The shift is still limited on sudden turns.
+            vx += .25 * ((x + dx - meanX) - vx);
+            vz += .25 * ((z + dz - meanZ) - vz);
+            meanX = x + dx;
+            meanZ = z + dz;
+            dx += 1.5 * vx;
+            dz += 1.5 * vz;
             // Ease out at a stop. Do not alternate on and off on a single late packet.
             double moving = (Math.min(1, step * 6) + priorSpeed + olderSpeed) / 3;
             double weight = moving * MAX_SHIFT / Math.sqrt(MAX_SHIFT * MAX_SHIFT + dx * dx + dz * dz);
