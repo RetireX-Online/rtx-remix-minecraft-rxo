@@ -2,9 +2,9 @@
 
 **[rxo.7 JAR 다운로드 / Download](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/download/v0.1.1-rxo.7/rxo-rtx-remix-0.1.1-rxo.7-mc26.3-fabric-win64.jar)** · [설치 안내](docs/rxo/INSTALL.ko.md) · [Installation](docs/rxo/INSTALL.en.md) · [SHA-256 & notes](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/tag/v0.1.1-rxo.7)
 
-**rxo.7 교체본** · 부스터 오른쪽 검은 선을 수정했습니다. 파일명은 같습니다. 게임 종료 후 기존 JAR을 교체하세요. 로그에서 빌드 번호 `3eaf41e`를 확인할 수 있습니다.
+**rxo.7 교체본** · 레이스에서 주변 카트와 탑승자의 앞뒤 흔들림을 줄이고 바퀴를 포함한 카트 재질에 BE 거칠기를 반영합니다. 게임 종료 후 같은 이름의 JAR을 교체하고 로그에서 `f0ac258`를 확인하세요.
 
-**rxo.7 update** · The boost border fix uses the same filename. Close the game, replace the previous JAR and look for `3eaf41e` in the log.
+**rxo.7 update** · Smoother motion for nearby karts and riders, plus Bedrock roughness for kart surfaces including wheels. Close the game, replace the same-named JAR and look for `f0ac258` in the log.
 
 리타온라인에서 카트와 지원 애니메이션을 클라이언트로 그리는 비공식 Fabric 모드입니다. Windows x64와 GeForce RTX 환경에서 사용하세요. 서버에 접속하는 것만으로는 설치되지 않습니다.
 
