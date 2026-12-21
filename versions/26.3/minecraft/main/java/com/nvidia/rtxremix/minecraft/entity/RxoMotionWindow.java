@@ -9,6 +9,7 @@ final class RxoMotionWindow {
     static final double MAX_SHIFT = 0.65;
     private double meanX, meanZ, vx, vz;
     private int lastTick = Integer.MIN_VALUE;
+    private int warmup;
     private double x1, z1, x2, z2, x3, z3;
     private double beforeX, beforeZ, afterX, afterZ;
     private double priorSpeed, olderSpeed;
@@ -17,6 +18,7 @@ final class RxoMotionWindow {
         if (tick == lastTick) return;
         if (discontinuity || tick != lastTick + 1 || Math.abs(x - x1) > 5 || Math.abs(z - z1) > 5) {
             meanX = x; meanZ = z; vx = vz = 0;
+            warmup = 3;
             x1 = x2 = x3 = x;
             z1 = z2 = z3 = z;
             beforeX = beforeZ = afterX = afterZ = priorSpeed = olderSpeed = 0;
@@ -29,8 +31,13 @@ final class RxoMotionWindow {
             double dz = (2 * (z1 - z) + 2 * (z2 - z) + (z3 - z)) / 6;
             // Estimate the trend from the filtered gap, so a steady overtake does not
             // leave a permanent offset. The shift is still limited on sudden turns.
-            vx += .25 * ((x + dx - meanX) - vx);
-            vz += .25 * ((z + dz - meanZ) - vz);
+            // A window padded with spawn samples is not yet a velocity estimate.
+            if (warmup > 0) {
+                warmup--;
+            } else {
+                vx += .25 * ((x + dx - meanX) - vx);
+                vz += .25 * ((z + dz - meanZ) - vz);
+            }
             meanX = x + dx;
             meanZ = z + dz;
             dx += 1.5 * vx;
