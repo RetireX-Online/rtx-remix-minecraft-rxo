@@ -2,7 +2,7 @@
 
 [Install](INSTALL.en.md) · [Download](https://github.com/RetireX-Online/rtx-remix-minecraft-rxo/releases/tag/v0.1.1-rxo.7)
 
-In rxo.7, try both short and regular boosts on Sirius. Check for a dark streak on the right and confirm that the centre ring and both rear beams remain visible. Compare frame pacing on the same track with the same kart count. The replacement JAR has the same filename. Check for the build suffix `f0ac258` in the log.
+In rxo.7, try both short and regular boosts on Sirius. Check for a dark streak on the right and confirm that the centre ring and both rear beams remain visible. Compare frame pacing on the same track with the same kart count. The replacement JAR has the same filename. Check for the build suffix `04814b6` in the log.
 
 Compare nearby karts and their riders during a crowded start, a side-by-side straight, an overtake, hard braking and a respawn. Check tyre reflections against the body under the same light, then switch paint and check again.
 
