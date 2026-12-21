@@ -5,6 +5,8 @@
 package com.nvidia.rtxremix.minecraft.entity;
 
 import java.util.WeakHashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.Display;
@@ -14,6 +16,11 @@ import net.minecraft.world.phys.Vec3;
 /** Share one render-only offset across the remote kart, rider and attached effects. */
 final class RxoKartMotion {
     private static final boolean DISABLED = Boolean.getBoolean("rxo.disableKartSmoothing");
+    // Item model ids are numeric. The validated texture table is keyed by kart name.
+    private static final Map<String,String> MODELS = RxoKartSheet.SPECS.stream().collect(
+            Collectors.toUnmodifiableMap(s -> "k/" + s.kid(), s -> "item/k/" + s.name()));
+
+    static String sheetFor(String model) { return MODELS.get(model); }
     private final WeakHashMap<Entity, RxoMotionWindow> windows = new WeakHashMap<>();
     private Entity driver;
 
@@ -38,8 +45,9 @@ final class RxoKartMotion {
         var state = display.itemRenderState();
         if (state == null) return false;
         var id = state.itemStack().get(DataComponents.ITEM_MODEL);
-        return id != null && id.getNamespace().equals("rxo") && id.getPath().startsWith("k/")
-                && RxoKartCapture.tables().containsKey("item/" + id.getPath());
+        if (id == null || !id.getNamespace().equals("rxo")) return false;
+        String sheet = sheetFor(id.getPath());
+        return sheet != null && RxoKartCapture.tables().containsKey(sheet);
     }
 
     Vec3 position(Entity entity, float partial) {

@@ -8,6 +8,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RxoMotionWindowTest {
+    @Test void numericDisplayModelsUseValidatedNamedSheets() {
+        assertEquals("item/k/sirius", RxoKartMotion.sheetFor("k/5"));
+        for (var spec : RxoKartSheet.SPECS)
+            assertEquals("item/k/" + spec.name(), RxoKartMotion.sheetFor("k/" + spec.kid()));
+        assertNull(RxoKartMotion.sheetFor("k/99"));
+        assertNull(RxoKartMotion.sheetFor("k/sirius"));
+    }
+
     @Test void sharedSpeedDoesNotMoveTheKartAndRepeatedPassesAreIdentical() {
         var w = new RxoMotionWindow();
         for (int i=0; i<10; i++) {
